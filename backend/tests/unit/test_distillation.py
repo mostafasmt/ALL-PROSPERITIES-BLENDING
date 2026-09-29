@@ -239,3 +239,41 @@ class TestCurveBlending:
         tbp, d, _ = blend_curves([mass, mass], None, np.array([0.5, 0.5]))
         assert tbp is not None and d is None  # mass basis: no D86 conversion
         assert not math.isnan(tbp.temperature_at(50.0))
+
+
+class TestSupportedRange:
+    """A blend of curves is data-backed only where every component is inside its own data range."""
+
+    light = DistillationCurve.from_points("TBP", [(0, 0), (10, 80), (30, 180), (50, 285), (70, 400), (90, 580)])
+    heavy = DistillationCurve.from_points("TBP", [(0, 30), (10, 110), (30, 250), (50, 440), (70, 580)])
+
+    def test_blend_carries_supported_range(self) -> None:
+        out, issues = blend_tbp_curves([self.light, self.heavy], [0.6, 0.4], CurveBasis.VOLUME)
+        lo, hi = out.data_range
+        # both measured up to 580 °C: 0.6 * 90 + 0.4 * 70 = 82 %
+        assert lo == 0.0 and hi == pytest.approx(82.0, abs=0.05)
+        assert out.p_max == 100.0 and out.is_extrapolated(95.0) and not out.is_extrapolated(50.0)
+        assert out.to_dict()["supported_range"] == [lo, hi]
+        assert any(i.code == "DISTILLATION.TAILS_EXTRAPOLATED" and "data-backed" in i.message for i in issues)
+        with pytest.raises(InsufficientDataError):
+            out.temperature_at(95.0, allow_extrapolation=False)
+        # derived curves keep the range
+        assert out.completed().data_range == (lo, hi)
+        assert out.smoothed().supported_range == (lo, hi)
+        d86, _ = tbp_to_d86(out)
+        assert d86.supported_range == (lo, hi)
+
+    def test_fully_measured_components_have_no_supported_range(self) -> None:
+        a = DistillationCurve.from_points("TBP", [(0, 30), (50, 100), (100, 180)])
+        b = DistillationCurve.from_points("TBP", [(0, 60), (50, 150), (100, 250)])
+        out, _ = blend_tbp_curves([a, b], [0.5, 0.5], CurveBasis.VOLUME)
+        assert out.supported_range is None and out.data_range == (0.0, 100.0)
+
+    def test_supported_range_survives_serialization(self, registry) -> None:
+        from apb.io.serialization import material_from_dict, material_to_dict
+        from apb.models.material import Material, MaterialCategory
+        out, _ = blend_tbp_curves([self.light, self.heavy], [0.6, 0.4], CurveBasis.VOLUME)
+        m = Material("b", "blend", MaterialCategory.BLEND)
+        m.distillation.append(out)
+        back, _ = material_from_dict(material_to_dict(m), registry)
+        assert back.distillation[0].data_range == pytest.approx(out.data_range)

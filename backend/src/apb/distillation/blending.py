@@ -62,22 +62,38 @@ def blend_tbp_curves(curves: list[DistillationCurve], fractions: list[float] | n
     for i in range(1, len(temps)):
         if temps[i] <= temps[i - 1]:
             temps[i] = temps[i - 1] + 1e-6
-    extrapolated = [c.label or f"component {i + 1}" for i, c in enumerate(curves) if c.p_min > 0 or c.p_max < 100]
+    # The blend is data-backed only where every contributing component is inside its own data range:
+    # T in [max_i T_i(lo_i), min_i T_i(hi_i)]  ->  percents [X_blend(T_a), X_blend(T_b)].
+    used = [c for fi, c in zip(f, curves, strict=True) if fi > 0]
+    t_a = max(c.temperature_at(c.data_range[0]) for c in used)
+    t_b = min(c.temperature_at(c.data_range[1]) for c in used)
+    p_a = 0.0 if all(c.data_range[0] <= 0.0 for c in used) else x_blend(t_a)
+    p_b = 100.0 if all(c.data_range[1] >= 100.0 for c in used) else x_blend(t_b)
+    supported = None if (p_a <= 0.0 and p_b >= 100.0) else (round(p_a, 6), round(max(p_a, p_b), 6))
+    extrapolated = [c.label or f"component {i + 1}" for i, c in enumerate(curves)
+                    if c.data_range[0] > 0 or c.data_range[1] < 100]
     if extrapolated:
+        rng = ("" if supported is None
+               else f"; the blend is data-backed between {supported[0]:.1f} and {supported[1]:.1f} %")
         issues.append(info("DISTILLATION.TAILS_EXTRAPOLATED",
                            "curve tails outside measured ranges were extrapolated (Riazi distribution) for: "
-                           + ", ".join(extrapolated)))
+                           + ", ".join(extrapolated) + rng))
     q = weakest_quality([c.quality for c in curves] + [DataQuality.CALCULATED])
     out = DistillationCurve(CurveType.TBP, basis, tuple(percents), tuple(temps), None, q,
                             Source("calculation", method="TBP blending: X(T) = Σ f_i X_i(T)"), "blend",
-                            ("blended in TBP space (additive true-boiling distributions)",))
+                            ("blended in TBP space (additive true-boiling distributions)",), supported)
     return out, issues
 
 
 def blend_curves(curves: list[DistillationCurve], vol_fractions: np.ndarray | None,
-                 mass_fractions: np.ndarray | None, *, d86_method: str = "daubert_1994"
+                 mass_fractions: np.ndarray | None, *, d86_method: str = "daubert_1994",
+                 d86_max_tbp95: float | None = None
                  ) -> tuple[DistillationCurve | None, DistillationCurve | None, list[Issue]]:
-    """Blend arbitrary supported curves. Returns (TBP, D86 or None, issues)."""
+    """Blend arbitrary supported curves. Returns (TBP, D86 or None, issues).
+
+    D86 is only derived for volume-basis blends whose TBP 95 % point is at most ``d86_max_tbp95`` (K), because
+    ASTM D86 does not apply to materials boiling much above ~400 °C.
+    """
     issues: list[Issue] = []
     tbps: list[DistillationCurve] = []
     for c in curves:
@@ -99,7 +115,7 @@ def blend_curves(curves: list[DistillationCurve], vol_fractions: np.ndarray | No
     tbp, iss = blend_tbp_curves(tbps, frac, basis)
     issues.extend(iss)
     d86 = None
-    if basis == CurveBasis.VOLUME:
+    if basis == CurveBasis.VOLUME and (d86_max_tbp95 is None or tbp.temperature_at(95.0) <= d86_max_tbp95):
         d86, iss = tbp_to_d86(tbp, d86_method)
         issues.extend(iss)
     return tbp, d86, issues

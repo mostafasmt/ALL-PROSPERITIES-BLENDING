@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { api } from "../api/client";
 import type { BlendCalcResult, BlendComponentIn, CalcEnvelope, PropertyResult, ScenarioDTO } from "../api/types";
 import { LineChart } from "../components/charts";
+import { curveSeries } from "../lib/curves";
 import { PropertyDetail, PropertyResultsTable, SpecReportTable, propertyLabel } from "../components/results";
 import { Card, Collapsible, EmptyState, Field, IssueList, SpecBadge, Spinner, StatusBadge, Tabs } from "../components/ui";
 import { t } from "../i18n";
@@ -251,9 +252,9 @@ export default function Blend() {
           {tab === "spec" && (result.result.spec_report ? <SpecReportTable report={result.result.spec_report} />
             : <EmptyState title="No specification selected" />)}
           {tab === "curves" && (b.tbp || b.d86 ? (
-            <LineChart title="Blended distillation" xLabel="% distilled (volume)" yLabel="Temperature [°C]"
-              series={[...(b.tbp ? [{ id: "tbp", label: "TBP (blended)", points: b.tbp.points }] : []),
-                ...(b.d86 ? [{ id: "d86", label: "ASTM D86 (converted)", points: b.d86.points, dashed: true }] : [])]} />
+            <LineChart title="Blended distillation" xLabel={`% distilled (${(b.tbp ?? b.d86)!.basis})`} yLabel="Temperature [°C]"
+              series={[...(b.tbp ? curveSeries(b.tbp, "tbp", "TBP (blended)", 0) : []),
+                ...(b.d86 ? curveSeries(b.d86, "d86", "ASTM D86 (converted)", 1) : [])]} />
           ) : <EmptyState title="No blended distillation curve">All components need a distillation curve.</EmptyState>)}
           {tab === "fractions" && <Fractions result={result.result} />}
           {tab === "compare" && <Compare scenarios={scenarios} />}

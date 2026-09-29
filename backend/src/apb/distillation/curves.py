@@ -72,19 +72,24 @@ class DistillationCurve:
     source: Source = field(default_factory=Source)
     label: str = ""
     notes: tuple[str, ...] = ()
+    # Percent range backed by data when the stored points extend beyond it (e.g. a blend of curves whose tails
+    # were extrapolated). None = the stored points are the data.
+    supported_range: tuple[float, float] | None = None
 
     @staticmethod
     def from_points(curve_type: str | CurveType, points: list[tuple[float, float]], *, unit: str = "degC",
                     basis: str | CurveBasis | None = None, pressure: float | None = None,
                     pressure_unit: str = "Pa", quality: DataQuality = DataQuality.MEASURED,
-                    source: Source | None = None, label: str = "") -> DistillationCurve:
+                    source: Source | None = None, label: str = "",
+                    supported_range: tuple[float, float] | None = None) -> DistillationCurve:
         """Build a curve from (percent, temperature) points in any temperature unit."""
         ct = CurveType(curve_type)
         b = CurveBasis(basis) if basis is not None else DEFAULT_BASIS.get(ct, CurveBasis.VOLUME)
         pts = sorted((float(p), convert(float(t), unit, "K")) for p, t in points)
         p_pa = None if pressure is None else convert(float(pressure), pressure_unit, "Pa")
+        sr = None if supported_range is None else (float(supported_range[0]), float(supported_range[1]))
         curve = DistillationCurve(ct, b, tuple(p for p, _ in pts), tuple(t for _, t in pts), p_pa, quality,
-                                  source or Source(), label)
+                                  source or Source(), label, supported_range=sr)
         blocking = [i for i in curve.validate() if i.severity.rank >= 2]
         if blocking:
             raise ValidationError("; ".join(i.message for i in blocking), code="DISTILLATION.INVALID")
@@ -138,7 +143,8 @@ class DistillationCurve:
                                       percent=p, adjustment_K=new - old))
         curve = DistillationCurve(self.curve_type, self.basis, self.percents, tuple(fixed), self.pressure,
                                   DataQuality.ESTIMATED if issues else self.quality, self.source, self.label,
-                                  (*self.notes, "reconciled by isotonic regression") if issues else self.notes)
+                                  (*self.notes, "reconciled by isotonic regression") if issues else self.notes,
+                                  self.supported_range)
         return curve, issues
 
     # ------------------------------------------------------------------ interpolation
@@ -157,9 +163,10 @@ class DistillationCurve:
     def temperature_at(self, percent: float, *, allow_extrapolation: bool = True) -> float:
         if not 0.0 <= percent <= 100.0:
             raise ValidationError(f"percent {percent} outside 0-100")
-        if not allow_extrapolation and not (self.p_min <= percent <= self.p_max):
+        lo, hi = self.data_range
+        if not allow_extrapolation and not (lo - 1e-9 <= percent <= hi + 1e-9):
             raise InsufficientDataError(
-                f"{percent:g} % is outside the measured range {self.p_min:g}-{self.p_max:g} %",
+                f"{percent:g} % is outside the measured range {lo:g}-{hi:g} %",
                 code="DISTILLATION.OUT_OF_RANGE")
         return self.model.temperature(percent)
 
@@ -167,8 +174,14 @@ class DistillationCurve:
         """Cumulative percent distilled at ``temperature_k`` (0 below IBP, 100 above end point)."""
         return self.model.percent(temperature_k)
 
+    @property
+    def data_range(self) -> tuple[float, float]:
+        """Percent range backed by data (the supported range if set, else the stored points)."""
+        return self.supported_range or (self.p_min, self.p_max)
+
     def is_extrapolated(self, percent: float) -> bool:
-        return percent < self.p_min - 1e-9 or percent > self.p_max + 1e-9
+        lo, hi = self.data_range
+        return percent < lo - 1e-9 or percent > hi + 1e-9
 
     def completed(self, percents: tuple[float, ...] = (0, 5, 10, 20, 30, 40, 50, 60, 70, 80, 90, 95, 100)
                   ) -> DistillationCurve:
@@ -179,7 +192,8 @@ class DistillationCurve:
         notes = self.notes + ((f"extrapolated (Riazi distribution) at {', '.join(f'{p:g}' for p in extrap)} %",)
                               if extrap else ())
         return DistillationCurve(self.curve_type, self.basis, tuple(pts), temps, self.pressure,
-                                 DataQuality.ESTIMATED if extrap else self.quality, self.source, self.label, notes)
+                                 DataQuality.ESTIMATED if extrap else self.quality, self.source, self.label, notes,
+                                 self.data_range if extrap else self.supported_range)
 
     def smoothed(self) -> DistillationCurve:
         """Replace data by the fitted Riazi distribution (smoothing noisy data)."""
@@ -189,7 +203,8 @@ class DistillationCurve:
         temps = tuple(fit.temperature(p) for p in self.percents)
         return DistillationCurve(self.curve_type, self.basis, self.percents, temps, self.pressure,
                                  DataQuality.ESTIMATED, self.source, self.label,
-                                 (*self.notes, f"smoothed with Riazi distribution (RMS {fit.rms:.2f} K)"))
+                                 (*self.notes, f"smoothed with Riazi distribution (RMS {fit.rms:.2f} K)"),
+                                 self.supported_range)
 
     def confidence_at(self, percent: float) -> Confidence:
         if not self.is_extrapolated(percent):
@@ -207,6 +222,7 @@ class DistillationCurve:
             "label": self.label,
             "notes": list(self.notes),
             "source": self.source.to_dict(),
+            "supported_range": None if self.supported_range is None else list(self.supported_range),
         }
 
 

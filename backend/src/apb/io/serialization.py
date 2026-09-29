@@ -77,7 +77,8 @@ def material_from_dict(d: dict[str, Any], registry: PropertyRegistry) -> tuple[M
         curve = DistillationCurve.from_points(
             c["type"], [(float(a), float(b)) for a, b in pts], unit=c.get("unit", "degC"), basis=c.get("basis"),
             pressure=c.get("pressure"), pressure_unit=c.get("pressure_unit", "mmHg"),
-            quality=DataQuality(c.get("quality", "measured")), source=_src(c.get("source")), label=m.name)
+            quality=DataQuality(c.get("quality", "measured")), source=_src(c.get("source")), label=m.name,
+            supported_range=c.get("supported_range"))
         m.distillation.append(curve)
         issues.extend(curve.validate())
     for c in d.get("property_curves", []):
@@ -120,7 +121,8 @@ def material_to_dict(m: Material) -> dict[str, Any]:
         "distillation": [{"type": c.curve_type.value, "basis": c.basis.value, "unit": "degC",
                           "points": [[p, t - 273.15] for p, t in zip(c.percents, c.temperatures, strict=True)],
                           "pressure": None if c.pressure is None else c.pressure / 133.322387415,
-                          "pressure_unit": "mmHg", "quality": c.quality.value, "source": c.source.to_dict()}
+                          "pressure_unit": "mmHg", "quality": c.quality.value, "source": c.source.to_dict(),
+                          **({"supported_range": list(c.supported_range)} if c.supported_range else {})}
                          for c in m.distillation],
         "property_curves": [{"property": pc.property_id, "basis": pc.basis.value, "unit": pc.unit,
                              "points": [[p, v] for p, v in zip(pc.mid_percents, pc.values, strict=True)],

@@ -78,6 +78,8 @@ export interface CurveDTO {
   quality: Quality;
   label: string;
   notes: string[];
+  /** Percent range backed by data; points outside it are extrapolated (e.g. blended tails). */
+  supported_range?: [number, number] | null;
 }
 
 export interface FractionsDTO {
@@ -132,6 +134,7 @@ export interface SpecCheck {
   margin: number | null;
   message: string;
   temperature: number | null;
+  uncertainty_lower_bound?: boolean;
 }
 
 export interface SpecReport {

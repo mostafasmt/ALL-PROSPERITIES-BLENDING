@@ -165,7 +165,8 @@ export function SpecReportTable({ report }: { report: SpecReport }) {
                   <td>{c.name}{c.temperature ? ` @ ${fmt(c.temperature - 273.15, 3)} °C` : ""}</td>
                   <td className="num">{fmt(d(c.min).value)}</td><td className="num">{fmt(d(c.max).value)}</td>
                   <td className="num strong">{val}</td>
-                  <td className="num">{fmtUnc(d(c.expanded_uncertainty, true).value)}</td>
+                  <td className="num">{c.uncertainty_lower_bound && c.expanded_uncertainty !== null ? "≥ " : ""}
+                    {fmtUnc(d(c.expanded_uncertainty, true).value)}</td>
                   <td>{unitLabel(d(c.value ?? c.min ?? c.max).unit)}</td>
                   <td><SpecBadge value={c.status} /></td>
                   <td className="small muted">{c.message}</td>

@@ -121,7 +121,7 @@ class CutAnalysis:
         """TBP evaluated over 0-100 % (°C) with points outside the measured range flagged as extrapolated."""
         n = round(100.0 / step)
         pcts = sorted({*(i * step for i in range(n + 1)), *self.tbp.percents})
-        return {"basis": self.tbp.basis.value, "unit": "degC", "measured_range": [self.tbp.p_min, self.tbp.p_max],
+        return {"basis": self.tbp.basis.value, "unit": "degC", "measured_range": list(self.tbp.data_range),
                 "points": [{"percent": p, "temperature": convert(self.tbp.temperature_at(p), "K", "degC"),
                             "extrapolated": self.tbp.is_extrapolated(p)} for p in pcts]}
 

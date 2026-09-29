@@ -229,11 +229,12 @@ class BlendEngine:
             if all(c is not None for c in curves):
                 try:
                     tbp, d86, iss = blend_curves(curves, fractions.volume, fractions.mass,  # type: ignore[arg-type]
-                                                 d86_method=opts.d86_method)
+                                                 d86_method=opts.d86_method, d86_max_tbp95=D86_MAX_TBP95)
                     issues.extend(iss)
                 except APBError as exc:
                     issues.append(exc.to_issue())
-                if d86 is not None and tbp is not None and tbp.temperature_at(95.0) > D86_MAX_TBP95:
+                if (d86 is None and tbp is not None and tbp.basis == CurveBasis.VOLUME
+                        and tbp.temperature_at(95.0) > D86_MAX_TBP95):
                     issues.append(info("BLEND.D86_NOT_APPLICABLE",
                                        "blend boils above ~400 °C: ASTM D86 (and D86-derived properties) not "
                                        "applicable; the TBP curve is reported instead"))

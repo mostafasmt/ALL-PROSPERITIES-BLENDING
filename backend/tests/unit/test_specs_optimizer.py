@@ -48,6 +48,8 @@ def test_marginal_uses_uncertainty(engine, stocks) -> None:
     assert rep.checks[0].status == "marginal" and rep.status == "marginal"
     rep2 = check_specification(r, Specification("t", "t", (SpecLimit("ron", ron - 5.0),)))
     assert rep2.status == "pass"
+    # component RONs carry no stated uncertainty: the band is a lower bound and the check says so
+    assert rep2.checks[0].uncertainty_lower_bound and "lower bound" in rep2.checks[0].message
     on_limit = check_specification(r, Specification("t", "t", (SpecLimit("ron", None, ron),)), coverage=0.0)
     assert on_limit.checks[0].status == "pass"  # exactly on the limit is on-spec
 

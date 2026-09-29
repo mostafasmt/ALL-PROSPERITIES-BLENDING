@@ -74,7 +74,7 @@ def _new_curve(src: DistillationCurve, ctype: CurveType, pts: dict[float, float]
     q = weakest_quality([src.quality, DataQuality.CORRELATED])
     return DistillationCurve(ctype, basis or src.basis, tuple(ps), tuple(pts[p] for p in ps), None, q,
                              Source("calculation", method=note, detail=f"converted from {src.curve_type.value}"),
-                             src.label, (*src.notes, note))
+                             src.label, (*src.notes, note), src.supported_range)
 
 
 def d86_to_tbp(curve: DistillationCurve, method: str = "daubert_1994") -> tuple[DistillationCurve, list[Issue]]:
@@ -177,7 +177,7 @@ def d1160_to_aet(curve: DistillationCurve) -> DistillationCurve:
     note = (f"D1160 at {curve.pressure / 133.322387415:.3g} mmHg converted to AET (Maxwell-Bonnell, Kw = 12)")
     return DistillationCurve(CurveType.D1160, curve.basis, curve.percents, temps, None,
                              weakest_quality([curve.quality, DataQuality.CORRELATED]),
-                             curve.source, curve.label, (*curve.notes, note))
+                             curve.source, curve.label, (*curve.notes, note), curve.supported_range)
 
 
 def to_tbp(curve: DistillationCurve, method: str = "daubert_1994") -> tuple[DistillationCurve, list[Issue]]:
@@ -193,7 +193,7 @@ def to_tbp(curve: DistillationCurve, method: str = "daubert_1994") -> tuple[Dist
         aet = d1160_to_aet(curve)
         tbp = DistillationCurve(CurveType.TBP, aet.basis, aet.percents, aet.temperatures, None,
                                 weakest_quality([aet.quality, DataQuality.ESTIMATED]), aet.source, aet.label,
-                                (*aet.notes, "D1160 (AET) taken as equivalent to TBP"))
+                                (*aet.notes, "D1160 (AET) taken as equivalent to TBP"), aet.supported_range)
         return tbp, [warning("DISTILLATION.D1160_AS_TBP",
                              "D1160 AET used as TBP: acceptable above ~50 % distilled; the front end of a "
                              "D1160 curve is typically flatter than TBP (correction not applied)")]
@@ -201,7 +201,7 @@ def to_tbp(curve: DistillationCurve, method: str = "daubert_1994") -> tuple[Dist
         tbp = DistillationCurve(CurveType.TBP, CurveBasis.MASS, curve.percents, curve.temperatures, None,
                                 weakest_quality([curve.quality, DataQuality.CORRELATED]), curve.source,
                                 curve.label, (*curve.notes, f"{ct.value} simulated distillation taken as TBP "
-                                                            "(mass basis)"))
+                                                            "(mass basis)"), curve.supported_range)
         return tbp, [info("DISTILLATION.SIMDIST_AS_TBP",
                           f"{ct.value} SimDist is calibrated with n-paraffins and approximates a mass-basis TBP; "
                           "deviations are largest for aromatic-rich samples")]

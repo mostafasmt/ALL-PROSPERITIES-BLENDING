@@ -13,7 +13,7 @@ from typing import Any
 
 from apb.blending.engine import BlendComponent, BlendEngine, BlendOptions, BlendRecipe
 from apb.blending.optimizer import OptComponent, OptProblem, optimize_blend
-from apb.blending.specs import BUILTIN_SPECS, SpecLimit, Specification, check_specification
+from apb.blending.specs import BUILTIN_SPECS, Specification, SpecLimit, check_specification
 from apb.core.errors import NotFoundError, ValidationError
 from apb.core.units import convert
 from apb.distillation.conversions import tbp_to_d86, to_tbp
@@ -72,7 +72,8 @@ def options_from(d: dict[str, Any], ctx: Ctx) -> BlendOptions:
         missing_data=d.get("missing_data", "range"), uncertainty=d.get("uncertainty", "linear"),
         mc_samples=int(d.get("mc_samples", 2000)), seed=int(d.get("seed", 12345)),
         interaction_coefficients={k: dict(v) for k, v in d.get("interaction_coefficients", {}).items()},
-        apply_shrinkage=bool(d.get("apply_shrinkage", False)), blend_distillation=bool(d.get("blend_distillation", True)),
+        apply_shrinkage=bool(d.get("apply_shrinkage", False)),
+        blend_distillation=bool(d.get("blend_distillation", True)),
         measured=measured, normalize=bool(d.get("normalize", False)), d86_method=d.get("d86_method", "daubert_1994"),
         max_missing_share_for_range=float(d.get("max_missing_share_for_range", 0.5)))
 
@@ -96,7 +97,10 @@ def canonical_spec(spec_id: str | None, spec: dict[str, Any] | None, registry: P
 def limit_to_canonical(lim: dict[str, Any], registry: PropertyRegistry) -> dict[str, Any]:
     d = registry.resolve(lim["property_id"])
     unit = lim.get("unit") or d.display_unit or d.canonical_unit
-    conv = (lambda v: None if v is None else d.to_canonical(v, unit)[0])
+
+    def conv(v: float | None) -> float | None:
+        return None if v is None else d.to_canonical(v, unit)[0]
+
     basis = d.basis_of_unit(unit) if d.is_composition else None
     t = lim.get("temperature_c")
     return {"property_id": d.id, "min": conv(lim.get("min")), "max": conv(lim.get("max")),

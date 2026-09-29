@@ -99,7 +99,8 @@ def interpolate(req: InterpolateRequest, calc: CalcService = Depends(calcs)) -> 
 
 
 @router.post("/distillation/cuts")
-def cuts(req: CutsRequest, calc: CalcService = Depends(calcs), svc: ProjectService = Depends(projects)) -> dict[str, Any]:
+def cuts(req: CutsRequest, calc: CalcService = Depends(calcs),
+         svc: ProjectService = Depends(projects)) -> dict[str, Any]:
     if (req.material is None) == (req.material_id is None):
         raise ValidationError("give exactly one of material_id or material")
     mat = req.material.model_dump() if req.material else svc.resolve(req.project_id, req.material_id)  # type: ignore

@@ -10,9 +10,8 @@ from sqlalchemy.orm import Session
 
 from apb import ENGINE_VERSION
 from apb.core.errors import NotFoundError, ValidationError
-from apb.io.serialization import material_from_dict
+from apb.io.serialization import material_from_dict, material_to_dict
 from apb.io.tables import materials_from_rows, read_csv_rows, read_xlsx_sheets
-from apb.io.serialization import material_to_dict
 from apb.properties.registry import PropertyRegistry
 from apb.samples import raw_samples
 from apb_server.db import MaterialRow, MaterialVersion, Project, ScenarioRow

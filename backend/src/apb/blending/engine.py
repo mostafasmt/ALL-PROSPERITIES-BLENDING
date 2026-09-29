@@ -558,10 +558,12 @@ class BlendEngine:
                 res.issues.append(warning("UNCERTAINTY.MC_FAILED", "Monte Carlo propagation failed; linear used"))
                 pr = propagation.linear(fn, x, u, method_std)
             res.uncertainty = Uncertainty(std=pr.std, low=pr.low, high=pr.high,
-                                          basis=f"Monte Carlo ({pr.samples} samples); " + "; ".join(basis_txt))
+                                          basis=f"Monte Carlo ({pr.samples} samples); " + "; ".join(basis_txt),
+                                          lower_bound=bool(unknown))
         else:
             pr = propagation.linear(fn, x, u, method_std)
-            res.uncertainty = Uncertainty(std=pr.std, basis="linear propagation (GUM); " + "; ".join(basis_txt))
+            res.uncertainty = Uncertainty(std=pr.std, basis="linear propagation (GUM); " + "; ".join(basis_txt),
+                                          lower_bound=bool(unknown))
         res.trace.intermediates["sensitivities"] = list(pr.sensitivities)  # type: ignore[union-attr]
         res.trace.intermediates["method_std"] = method_std  # type: ignore[union-attr]
 

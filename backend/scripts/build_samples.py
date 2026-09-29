@@ -189,7 +189,7 @@ NETWORK = {
         {"id": "cdu_gas", "name": "CDU off-gas", "source": "cdu", "target": "fg_header", "role": "intermediate", "mass_flow": None},
         {"id": "naphtha", "name": "Naphtha", "source": "cdu", "target": "nht", "role": "intermediate", "mass_flow": 72000},
         {"id": "kero_diesel", "name": "Kero + diesel", "source": "cdu", "target": "dht", "role": "intermediate", "mass_flow": 150000},
-        {"id": "atres", "name": "Atmospheric residue", "source": "cdu", "target": "terminal", "role": "product", "mass_flow": 180000, "composition": {"sulfur": 2.1}},
+        {"id": "atres", "name": "Atmospheric residue", "source": "cdu", "target": "terminal", "role": "product", "mass_flow": 180000, "composition": {"sulfur": 1.40}},
         {"id": "h2_to_dht", "name": "H2 to DHT", "source": "h2_import", "target": "dht", "role": "feed", "mass_flow": 900, "composition": {"sulfur": 0.0}},
         {"id": "nht_out", "name": "HT naphtha", "source": "nht", "target": "reformer", "role": "intermediate", "mass_flow": 71500},
         {"id": "nht_gas", "name": "NHT off-gas", "source": "nht", "target": "fg_header", "role": "intermediate", "mass_flow": 500},

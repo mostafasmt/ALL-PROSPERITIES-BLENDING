@@ -583,22 +583,6 @@
   "status": "calculated",
   "value": 42.47494947
  },
- "Vacuum residue|kinematic_viscosity@310.93K": {
-  "confidence": "low",
-  "high": null,
-  "low": null,
-  "rule": "correlation",
-  "status": "calculated",
-  "value": 0.0
- },
- "Vacuum residue|kinematic_viscosity@372.04K": {
-  "confidence": "low",
-  "high": null,
-  "low": null,
-  "rule": "correlation",
-  "status": "calculated",
-  "value": 1574125937.436838
- },
  "Vacuum residue|molecular_weight": {
   "confidence": "low",
   "high": null,

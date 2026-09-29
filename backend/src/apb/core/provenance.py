@@ -91,6 +91,7 @@ class Uncertainty:
     high: float | None = None
     coverage_factor: float = 2.0  # k used when reporting expanded uncertainty (~95 %)
     basis: str = "unspecified"
+    lower_bound: bool = False  # some input uncertainties were unknown: the true uncertainty is larger
 
     def __post_init__(self) -> None:
         if self.std is not None and (not math.isfinite(self.std) or self.std < 0):
@@ -128,6 +129,7 @@ class Uncertainty:
             "low": self.low,
             "high": self.high,
             "basis": self.basis,
+            "lower_bound": self.lower_bound,
         }
 
 

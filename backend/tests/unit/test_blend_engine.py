@@ -91,12 +91,14 @@ def test_uncertainty_propagation(engine, a, b) -> None:
     # linear: sqrt((0.6*0.4)^2 + method^2); b has no uncertainty -> flagged as lower bound
     method = 0.001 * rho.value
     assert rho.uncertainty.std == pytest.approx(math.hypot(0.6 * 0.4, method), rel=1e-6)
-    assert "LOWER BOUND" in rho.uncertainty.basis
+    assert "LOWER BOUND" in rho.uncertainty.basis and rho.uncertainty.lower_bound
+    assert rho.to_dict()["uncertainty"]["lower_bound"] is True
     mc = engine.blend([BlendComponent(a, 60, "vol%"), BlendComponent(b, 40, "vol%")],
                       BlendOptions(uncertainty="monte_carlo", mc_samples=4000, properties=["density"]))
     mrho = mc.get("density", 288.15)
     assert mrho.uncertainty.std == pytest.approx(rho.uncertainty.std, rel=0.1)
     assert mrho.uncertainty.low < mrho.value < mrho.uncertainty.high
+    assert mrho.uncertainty.lower_bound
     none = engine.blend([BlendComponent(a, 60, "vol%"), BlendComponent(b, 40, "vol%")],
                         BlendOptions(uncertainty="none", properties=["density"]))
     assert none.get("density", 288.15).uncertainty is None

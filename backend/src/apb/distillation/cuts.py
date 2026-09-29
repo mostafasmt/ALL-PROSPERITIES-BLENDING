@@ -87,6 +87,8 @@ class CutResult:
     d86: DistillationCurve | None
     pseudo_component: dict[str, float]
     issues: list[Issue] = field(default_factory=list)
+    open_start: bool = False  # starts at the initial boiling point (no lower cut point)
+    open_end: bool = False  # runs to the end point (no upper cut point); t_end is then an extrapolated FBP
 
     def value(self, pid: str) -> float | None:
         for r in self.properties:
@@ -102,6 +104,7 @@ class CutResult:
             "tbp": None if self.tbp is None else self.tbp.to_dict(),
             "d86": None if self.d86 is None else self.d86.to_dict(),
             "pseudo_component": self.pseudo_component, "issues": [i.to_dict() for i in self.issues],
+            "open_start": self.open_start, "open_end": self.open_end,
         }
 
 
@@ -114,11 +117,20 @@ class CutAnalysis:
     closure: list[dict[str, Any]]
     issues: list[Issue]
 
+    def completed_tbp(self, step: float = 2.5) -> dict[str, Any]:
+        """TBP evaluated over 0-100 % (°C) with points outside the measured range flagged as extrapolated."""
+        n = round(100.0 / step)
+        pcts = sorted({*(i * step for i in range(n + 1)), *self.tbp.percents})
+        return {"basis": self.tbp.basis.value, "unit": "degC", "measured_range": [self.tbp.p_min, self.tbp.p_max],
+                "points": [{"percent": p, "temperature": convert(self.tbp.temperature_at(p), "K", "degC"),
+                            "extrapolated": self.tbp.is_extrapolated(p)} for p in pcts]}
+
     def to_dict(self) -> dict[str, Any]:
         sm = self.slice_model
         return {
             "material_id": self.material_id, "cuts": [c.to_dict() for c in self.cuts],
-            "tbp": self.tbp.to_dict(), "closure": self.closure, "issues": [i.to_dict() for i in self.issues],
+            "tbp": self.tbp.to_dict(), "tbp_completed": self.completed_tbp(),
+            "closure": self.closure, "issues": [i.to_dict() for i in self.issues],
             "characterization": {"basis": sm.basis.value, "kw_constant": sm.kw_constant, "sg_whole": sm.sg_whole,
                                  "vabp": sm.vabp, "meabp": sm.meabp, "mw": sm.mw, "slices": len(sm.slices)},
         }
@@ -185,7 +197,7 @@ def analyze_cuts(material: Material, cuts: list[CutSpec], engine: BlendEngine | 
             cut_issues.append(warning("CUTS.EMPTY", f"cut '{spec.name}' contains no material"))
             results.append(CutResult(spec.name, t_s, t_e, 0.0, 0.0, 0.0, cum_v, cum_w, [],
                                      Material(_cid(material.id, spec.name), spec.name, MaterialCategory.PRODUCT_CUT),
-                                     None, None, {}, cut_issues))
+                                     None, None, {}, cut_issues, spec.t_start is None, spec.t_end is None))
             continue
         yv = sum(s.vol_frac for s in sel) * 100.0
         yw = sum(s.mass_frac for s in sel) * 100.0
@@ -258,15 +270,21 @@ def analyze_cuts(material: Material, cuts: list[CutSpec], engine: BlendEngine | 
                 extra.append(_corr("hhv", "Higher heating value", hhv, "MJ/kg", "HHV = 22320 - 3780 SG² (Btu/lb)",
                                    0.01 * hhv, Confidence.MEDIUM, "Cragoe (1929), NBS Misc. Publ. 97"))
             api = 141.5 / sgc - 131.5
-            if (not any(r.property_id == "kinematic_viscosity" and r.value is not None for r in props)
-                    and 0 < api < 80 and 10 < kw < 13):
-                v100, v210 = pc.viscosity_abbott(kw, api)
-                for t_f, v in ((100.0, v100), (210.0, v210)):
-                    r = _corr("kinematic_viscosity", f"Kinematic viscosity @ {t_f:g} °F", v, "mm2/s",
-                              "Abbott et al. (1971) from Kw and API", 0.2 * v, Confidence.LOW,
-                              "Abbott, Kaufmann & Domash (1971) via Riazi (2005)")
-                    r.temperature = convert(t_f, "degF", "K")
-                    extra.append(r)
+            if not any(r.property_id == "kinematic_viscosity" and r.value is not None for r in props):
+                visc = _abbott_viscosity(kw, api, meabp)
+                if visc is None:
+                    cut_issues.append(info(
+                        "CUT.VISCOSITY_NOT_ESTIMATED",
+                        f"{spec.name}: no viscosity data and the Abbott (1971) correlation is outside its "
+                        f"validity range (Kw {kw:.2f}, API {api:.1f}, MeABP {meabp - 273.15:.0f} °C); "
+                        "measure viscosity for this cut", cut=spec.name))
+                else:
+                    for t_f, v in zip((100.0, 210.0), visc, strict=True):
+                        r = _corr("kinematic_viscosity", f"Kinematic viscosity ({t_f:g} °F)", v, "mm2/s",
+                                  "Abbott et al. (1971) from Kw and API", 0.2 * v, Confidence.LOW,
+                                  "Abbott, Kaufmann & Domash (1971) via Riazi (2005)")
+                        r.temperature = convert(t_f, "degF", "K")
+                        extra.append(r)
             density15 = br.value("density", 288.15)
             if cut_d86 is not None:
                 t10, t50, t90 = (cut_d86.temperature_at(p) for p in (10, 50, 90))
@@ -296,7 +314,7 @@ def analyze_cuts(material: Material, cuts: list[CutSpec], engine: BlendEngine | 
                                                   [TraceInput(material.name, None, None, None, material.id)],
                                                   {"t_start_K": t_s, "t_end_K": t_e, "slices": len(sel)}))
         results.append(CutResult(spec.name, t_s, t_e, yv, yw, y_std, cum_v, cum_w, props + extra, cut_mat,
-                                 cut_tbp, cut_d86, pseudo, cut_issues))
+                                 cut_tbp, cut_d86, pseudo, cut_issues, spec.t_start is None, spec.t_end is None))
     # ---- closure: slices recombined vs whole-material measurements
     closure: list[dict[str, Any]] = []
     total_v = sum(r.yield_vol for r in results)
@@ -329,6 +347,21 @@ def analyze_cuts(material: Material, cuts: list[CutSpec], engine: BlendEngine | 
 def _cid(parent: str, name: str) -> str:
     safe = "".join(ch if ch.isalnum() else "_" for ch in name).strip("_")[:40] or "cut"
     return f"{parent}.{safe}"[:128]
+
+
+# Abbott (1971) was fitted to distillate fractions. For residues (MeABP above the conventional 1000 °F /
+# 538 °C vacuum cut point) it diverges by orders of magnitude, so it is gated on MeABP as well as on its
+# stated Kw/API range, and the result must be physically ordered: 0.1 < ν(210 °F) < ν(100 °F) < 1e5 mm²/s.
+ABBOTT_MAX_MEABP_K = 811.0
+
+
+def _abbott_viscosity(kw: float, api: float, meabp: float) -> tuple[float, float] | None:
+    if not (0 < api < 80 and 10 < kw < 13 and meabp <= ABBOTT_MAX_MEABP_K):
+        return None
+    v100, v210 = pc.viscosity_abbott(kw, api)
+    if not (0.1 < v210 < v100 < 1e5):
+        return None
+    return v100, v210
 
 
 def _corr(pid: str, name: str, value: float, unit: str, equation: str, std: float, conf: Confidence,

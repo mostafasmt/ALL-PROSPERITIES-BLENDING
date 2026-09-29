@@ -28,6 +28,7 @@ def configure_logging(level: str = "INFO", as_json: bool = True) -> None:
     root.setLevel(level.upper())
     if not root.handlers:
         h = logging.StreamHandler(sys.stdout)
-        h.setFormatter(JsonFormatter() if as_json else logging.Formatter("%(asctime)s %(levelname)s %(name)s %(message)s"))
+        plain = logging.Formatter("%(asctime)s %(levelname)s %(name)s %(message)s")
+        h.setFormatter(JsonFormatter() if as_json else plain)
         root.addHandler(h)
     root.propagate = False

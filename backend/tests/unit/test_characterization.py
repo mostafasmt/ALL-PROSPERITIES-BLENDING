@@ -139,3 +139,46 @@ def test_inconsistent_assay_is_flagged(make_material) -> None:
     (clo,) = [c for c in a.closure if c["property_id"] == "sulfur"]
     assert clo["deviation_pct"] == pytest.approx(50.0, abs=3.0)
     assert "CUTS.ASSAY_CLOSURE" in [i.code for i in a.issues]
+
+
+def test_abbott_viscosity_only_for_distillates(make_material) -> None:
+    """Abbott (1971) diverges for residues; it must be withheld there (with a note), kept for distillates."""
+    crude = make_material("crude", [("api_gravity", 38.0, "-")], [crude_curve()], category=MaterialCategory.CRUDE_OIL)
+    a = analyze_cuts(crude, [CutSpec.from_celsius(*c) for c in CUT_PRESETS["full_range"]])
+    by_name = {c.name: c for c in a.cuts}
+    kero = [r for r in by_name["Kerosene"].properties if r.property_id == "kinematic_viscosity"]
+    assert len(kero) == 2 and all(r.quality.value == "correlated" for r in kero)
+    v100, v210 = sorted((r for r in kero), key=lambda r: r.temperature)
+    assert 0.5 < v210.value < v100.value < 5.0  # kerosene: ~1-2 mm2/s at 100 °F
+    resid = by_name["Vacuum residue"]
+    assert not any(r.property_id == "kinematic_viscosity" for r in resid.properties)
+    assert "CUT.VISCOSITY_NOT_ESTIMATED" in [i.code for i in resid.issues]
+
+
+@pytest.mark.parametrize(("kw", "api", "meabp", "ok"), [
+    (11.8, 35.0, 500.0, True),
+    (11.8, 35.0, 900.0, False),  # residue boiling range
+    (11.8, 85.0, 400.0, False),  # outside the API range of the fit
+    (9.5, 20.0, 500.0, False),  # outside the Kw range of the fit
+])
+def test_abbott_gate(kw: float, api: float, meabp: float, ok: bool) -> None:
+    from apb.distillation.cuts import _abbott_viscosity
+    out = _abbott_viscosity(kw, api, meabp)
+    assert (out is not None) is ok
+    if out is not None:
+        assert out[0] > out[1] > 0.1
+
+
+def test_completed_tbp_and_open_cut_flags(make_material) -> None:
+    crude = make_crude(make_material)
+    a = analyze_cuts(crude, [CutSpec.from_celsius("light", None, 180), CutSpec.from_celsius("mid", 180, 350),
+                             CutSpec.from_celsius("heavy", 350, None)])
+    d = a.to_dict()
+    done = d["tbp_completed"]
+    pts = done["points"]
+    assert pts[0]["percent"] == 0 and pts[-1]["percent"] == 100
+    assert done["measured_range"] == [0.0, 90.0]
+    assert all(p["extrapolated"] == (p["percent"] > 90) for p in pts)
+    temps = [p["temperature"] for p in pts]
+    assert temps == sorted(temps)
+    assert [(c["open_start"], c["open_end"]) for c in d["cuts"]] == [(True, False), (False, False), (False, True)]

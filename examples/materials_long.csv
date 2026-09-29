@@ -1,0 +1,12 @@
+material_id,material_name,category,phase,property,value,unit,quality,uncertainty,temperature,temperature_unit,source,method
+lab_naphtha,Heavy naphtha (example),blendstock,liquid,density,745.2,kg/m3,measured,0.3,15,degC,Example lab report,ASTM D4052
+lab_naphtha,Heavy naphtha (example),blendstock,liquid,sulfur,120,mg/kg,measured,8,,,Example lab report,ASTM D5453
+lab_naphtha,Heavy naphtha (example),blendstock,liquid,rvp,38.5,kPa,measured,1.5,,,Example lab report,ASTM D5191
+lab_naphtha,Heavy naphtha (example),blendstock,liquid,ron,54,-,measured,0.7,,,Example lab report,ASTM D2699
+lab_naphtha,Heavy naphtha (example),blendstock,liquid,mon,52,-,measured,0.9,,,Example lab report,ASTM D2700
+lab_gasoil,Light gas oil (example),blendstock,liquid,density,842.0,kg/m3,measured,0.3,15,degC,Example lab report,ASTM D4052
+lab_gasoil,Light gas oil (example),blendstock,liquid,kinematic_viscosity,3.1,cSt,measured,0.02,40,degC,Example lab report,ASTM D445
+lab_gasoil,Light gas oil (example),blendstock,liquid,flash_point,68,degC,measured,2,,,Example lab report,ASTM D93
+lab_gasoil,Light gas oil (example),blendstock,liquid,cloud_point,-4,degC,measured,2,,,Example lab report,ASTM D2500
+lab_gasoil,Light gas oil (example),blendstock,liquid,sulfur,0.18,wt%,measured,0.01,,,Example lab report,ASTM D4294
+lab_gasoil,Light gas oil (example),blendstock,liquid,cetane_number,49,-,estimated,2,,,Engineering estimate,

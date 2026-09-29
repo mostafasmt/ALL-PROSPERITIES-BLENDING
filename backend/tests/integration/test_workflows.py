@@ -68,3 +68,25 @@ def test_optimise_then_verify_gasoline(engine, samples) -> None:
     for c in res.constraints:
         if c.kind == "lp":
             assert c.satisfied, c.property_id
+
+
+def test_example_import_files_are_valid(registry, engine) -> None:
+    """The files shipped in examples/ must import cleanly and support the documented workflows."""
+    import json
+    from pathlib import Path
+
+    from apb.io.serialization import material_from_dict
+    from apb.io.tables import materials_from_rows, read_csv_rows
+
+    ex = Path(__file__).resolve().parents[3] / "examples"
+    for name, n_mat in (("materials_long.csv", 2), ("materials_wide.csv", 2)):
+        mats, issues = materials_from_rows(read_csv_rows((ex / name).read_bytes()), registry)
+        assert len(mats) == n_mat and not issues, name
+    doc = json.loads((ex / "crude_assay.json").read_text())
+    crude, issues = material_from_dict(doc["materials"][0], registry)
+    assert not issues
+    a = analyze_cuts(crude, [CutSpec.from_celsius(*c) for c in CUT_PRESETS["full_range"]], engine)
+    (clo,) = [c for c in a.closure if c["property_id"] == "sulfur"]
+    assert abs(clo["deviation_pct"]) < 1.0
+    s = [c.value("sulfur") for c in a.cuts]
+    assert s == sorted(s)

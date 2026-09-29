@@ -50,7 +50,7 @@ markers = [
   "benchmark: comparison against independent reference data (CoolProp / chemicals)",
   "slow: long-running tests",
 ]
-filterwarnings = ["error::RuntimeWarning:apb.*"]
+filterwarnings = ["error::RuntimeWarning:apb.*", "ignore::DeprecationWarning:fastapi.testclient", "ignore:Using `httpx`:DeprecationWarning"]
 
 [tool.coverage.run]
 source = ["apb", "apb_server"]

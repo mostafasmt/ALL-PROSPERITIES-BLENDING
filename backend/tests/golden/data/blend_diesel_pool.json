@@ -1,0 +1,226 @@
+{
+ "api_gravity": {
+  "confidence": "low",
+  "high": null,
+  "low": null,
+  "rule": "derived",
+  "status": "calculated",
+  "value": 37.67215244
+ },
+ "aromatics": {
+  "confidence": "low",
+  "high": null,
+  "low": null,
+  "rule": "linear_composition",
+  "status": "calculated",
+  "value": 24.38277512
+ },
+ "cetane_index": {
+  "confidence": "medium",
+  "high": null,
+  "low": null,
+  "rule": "derived",
+  "status": "calculated",
+  "value": 51.01409287
+ },
+ "cetane_number": {
+  "confidence": "low",
+  "high": null,
+  "low": null,
+  "rule": "linear_volume",
+  "status": "calculated",
+  "value": 51.8
+ },
+ "cloud_point": {
+  "confidence": "low",
+  "high": null,
+  "low": null,
+  "rule": "hu_burns_cloud",
+  "status": "calculated",
+  "value": 266.16976629
+ },
+ "d86_fbp": {
+  "confidence": "low",
+  "high": null,
+  "low": null,
+  "rule": "from_distillation",
+  "status": "calculated",
+  "value": 634.5706175
+ },
+ "d86_ibp": {
+  "confidence": "low",
+  "high": null,
+  "low": null,
+  "rule": "from_distillation",
+  "status": "calculated",
+  "value": 428.15
+ },
+ "d86_t10": {
+  "confidence": "low",
+  "high": null,
+  "low": null,
+  "rule": "from_distillation",
+  "status": "calculated",
+  "value": 478.50977352
+ },
+ "d86_t50": {
+  "confidence": "low",
+  "high": null,
+  "low": null,
+  "rule": "from_distillation",
+  "status": "calculated",
+  "value": 536.64069513
+ },
+ "d86_t90": {
+  "confidence": "low",
+  "high": null,
+  "low": null,
+  "rule": "from_distillation",
+  "status": "calculated",
+  "value": 610.81484961
+ },
+ "d86_t95": {
+  "confidence": "low",
+  "high": null,
+  "low": null,
+  "rule": "from_distillation",
+  "status": "calculated",
+  "value": 622.35416027
+ },
+ "density@288.15K": {
+  "confidence": "low",
+  "high": null,
+  "low": null,
+  "rule": "linear_volume",
+  "status": "calculated",
+  "value": 836.0
+ },
+ "dynamic_viscosity@313.15K": {
+  "confidence": "low",
+  "high": null,
+  "low": null,
+  "rule": "derived",
+  "status": "calculated",
+  "value": 2.18244343
+ },
+ "dynamic_viscosity@373.15K": {
+  "confidence": "low",
+  "high": null,
+  "low": null,
+  "rule": "derived",
+  "status": "calculated",
+  "value": 0.89657815
+ },
+ "e100": {
+  "confidence": "medium",
+  "high": null,
+  "low": null,
+  "rule": "from_distillation",
+  "status": "calculated",
+  "value": 0.0
+ },
+ "e150": {
+  "confidence": "medium",
+  "high": null,
+  "low": null,
+  "rule": "from_distillation",
+  "status": "calculated",
+  "value": 0.0
+ },
+ "e250": {
+  "confidence": "medium",
+  "high": null,
+  "low": null,
+  "rule": "from_distillation",
+  "status": "calculated",
+  "value": 40.35340924
+ },
+ "e350": {
+  "confidence": "medium",
+  "high": null,
+  "low": null,
+  "rule": "from_distillation",
+  "status": "calculated",
+  "value": 95.33265792
+ },
+ "e70": {
+  "confidence": "medium",
+  "high": null,
+  "low": null,
+  "rule": "from_distillation",
+  "status": "calculated",
+  "value": 0.0
+ },
+ "flash_point": {
+  "confidence": "low",
+  "high": null,
+  "low": null,
+  "rule": "wickey_chittenden",
+  "status": "calculated",
+  "value": 334.32973951
+ },
+ "freeze_point": {
+  "confidence": "unreliable",
+  "high": null,
+  "low": null,
+  "rule": "hu_burns_cloud",
+  "status": "missing",
+  "value": null
+ },
+ "kinematic_viscosity@313.15K": {
+  "confidence": "low",
+  "high": null,
+  "low": null,
+  "rule": "refutas",
+  "status": "calculated",
+  "value": 2.66767008
+ },
+ "kinematic_viscosity@373.15K": {
+  "confidence": "low",
+  "high": null,
+  "low": null,
+  "rule": "refutas",
+  "status": "calculated",
+  "value": 1.15773974
+ },
+ "polyaromatics": {
+  "confidence": "low",
+  "high": null,
+  "low": null,
+  "rule": "linear_composition",
+  "status": "calculated",
+  "value": 3.54545455
+ },
+ "pour_point": {
+  "confidence": "low",
+  "high": null,
+  "low": null,
+  "rule": "hu_burns_pour",
+  "status": "calculated",
+  "value": 258.41374017
+ },
+ "specific_gravity": {
+  "confidence": "low",
+  "high": null,
+  "low": null,
+  "rule": "linear_volume",
+  "status": "calculated",
+  "value": 0.83642608
+ },
+ "sulfur": {
+  "confidence": "low",
+  "high": null,
+  "low": null,
+  "rule": "linear_mass",
+  "status": "calculated",
+  "value": 0.00074593
+ },
+ "watson_k": {
+  "confidence": "medium",
+  "high": null,
+  "low": null,
+  "rule": "derived",
+  "status": "calculated",
+  "value": 11.80801982
+ }
+}

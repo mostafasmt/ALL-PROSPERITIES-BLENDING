@@ -1,0 +1,24 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+coverage.xml
+htmlcov/
+.hypothesis/
+# runtime data
+backend/*.db
+backend/data/*.db
+*.sqlite3
+# Node
+node_modules/
+frontend/dist/
+frontend/coverage/
+# OS / editors
+.DS_Store
+.idea/
+.vscode/

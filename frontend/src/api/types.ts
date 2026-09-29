@@ -355,6 +355,8 @@ export interface AuditEventDTO {
 // ------------------------------------------------------------------ recipes
 export interface BlendComponentIn {
   material_id?: string;
+  /** A material catalog entry, used directly without copying it into the project. */
+  catalog_id?: string;
   material?: MaterialDoc;
   amount: number;
   unit: string;

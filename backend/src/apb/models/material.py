@@ -57,6 +57,8 @@ class MaterialCategory(str, Enum):
     WATER = "water"
     SOLID = "solid"
     UTILITY = "utility"
+    CHEMICAL = "chemical"
+    CATALYST = "catalyst"
 
 
 class Phase(str, Enum):

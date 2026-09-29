@@ -1,7 +1,12 @@
+import { Library } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "react-router";
+import { catalogApi, type PreflightResult } from "../api/catalog";
 import { api } from "../api/client";
 import type { BlendCalcResult, BlendComponentIn, CalcEnvelope, PropertyResult, ScenarioDTO } from "../api/types";
+import { CatalogPicker } from "../components/CatalogPicker";
 import { LineChart } from "../components/charts";
+import { PreflightPanel } from "../components/preflight";
 import { curveSeries } from "../lib/curves";
 import { PropertyDetail, PropertyResultsTable, SpecReportTable, propertyLabel } from "../components/results";
 import { Card, Collapsible, EmptyState, Field, IssueList, SpecBadge, Spinner, StatusBadge, Tabs } from "../components/ui";
@@ -10,6 +15,7 @@ import { downloadCsv, downloadJson } from "../lib/export";
 import { fmt, fmtPct } from "../lib/format";
 import { toDisplay, unitLabel } from "../lib/units";
 import { useApp } from "../state/AppContext";
+import { useSelection, type SelectedEntry } from "../state/selection";
 import { useMaterials, useScenarios } from "../state/useProject";
 
 export const AMOUNT_UNITS = ["vol%", "wt%", "mol%", "kg", "t", "m3", "bbl", "kmol", "kg/h", "t/h", "m3/h", "bbl/d",
@@ -35,6 +41,19 @@ const DEFAULT_OPTIONS: Options = { uncertainty: "linear", missing_data: "range",
 
 type TabId = "properties" | "spec" | "curves" | "fractions" | "compare" | "issues";
 
+/** Catalog entries -> recipe lines. Mixed gas/condensed selections default to wt% (vol% is not a common basis). */
+export function linesFromSelection(items: SelectedEntry[], existing: BlendComponentIn[]): BlendComponentIn[] {
+  const known = new Set(existing.map((c) => c.catalog_id).filter(Boolean));
+  const fresh = items.filter((x) => !known.has(x.id));
+  const all = [...existing, ...fresh.map((x) => ({ catalog_id: x.id, amount: 0, unit: "wt%" }))];
+  const share = all.length ? Math.round((100 / all.length) * 1e4) / 1e4 : 0;
+  const allZero = existing.every((c) => !c.amount);
+  if (!allZero) return all;
+  // equal split in wt%; the last line takes the rounding remainder so the recipe sums to exactly 100 %
+  const last = Math.round((100 - share * (all.length - 1)) * 1e4) / 1e4;
+  return all.map((c, i) => ({ ...c, amount: i === all.length - 1 ? last : share, unit: c.unit.endsWith("%") ? "wt%" : c.unit }));
+}
+
 export default function Blend() {
   const { project, specs, properties, reportIssues, handleError, notify } = useApp();
   const { materials } = useMaterials();
@@ -47,6 +66,27 @@ export default function Blend() {
   const [selected, setSelected] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [tab, setTab] = useState<TabId>("properties");
+  const [preflight, setPreflight] = useState<PreflightResult | null>(null);
+  const [ackKey, setAckKey] = useState<string>("");
+  const [pendingSave, setPendingSave] = useState(false);
+  const [names, setNames] = useState<Record<string, string>>({});
+  const selection = useSelection();
+  const [params, setParams] = useSearchParams();
+
+  const addFromSelection = () => {
+    setNames((n) => ({ ...n, ...Object.fromEntries(selection.items.map((x) => [x.id, x.name])) }));
+    setRecipe((r) => ({ ...r, components: linesFromSelection(selection.items, r.components) }));
+  };
+  useEffect(() => {
+    if (params.get("from") === "selection" && selection.items.length) {
+      setScenarioId("");
+      setRecipe({ id: "catalog_blend", name: "Catalog blend", components: [] });
+      addFromSelection();
+      setResult(null);
+      params.delete("from");
+      setParams(params, { replace: true });
+    }
+  }, [params]);
 
   const loadScenario = (s: ScenarioDTO | undefined) => {
     if (!s) return;
@@ -57,7 +97,7 @@ export default function Blend() {
     setResult(null);
   };
   useEffect(() => {
-    if (!scenarioId && scenarios.length) {
+    if (!scenarioId && scenarios.length && !recipe.components.length) {
       setScenarioId(scenarios[0].id);
       loadScenario(scenarios[0]);
     }
@@ -66,10 +106,20 @@ export default function Blend() {
   const total = recipe.components.reduce((s, c) => s + (Number.isFinite(c.amount) ? c.amount : 0), 0);
   const isFraction = recipe.components.every((c) => c.unit.endsWith("%"));
 
-  const run = async (save = false) => {
+  const recipeKey = JSON.stringify([recipe.components, options.normalize]);
+  const run = async (save = false, acknowledged = false) => {
     if (!project) return;
     setBusy(true);
     try {
+      if (!acknowledged && ackKey !== recipeKey) {
+        const pf = await catalogApi.preflight(recipe.components, project.id, options.normalize);
+        if (!pf.ok || pf.requires_acknowledgement) {
+          setPreflight(pf);
+          setPendingSave(save);
+          return;
+        }
+      }
+      setPreflight(null);
       const body = { project_id: project.id, recipe, spec_id: specId || null, options, save_as_material: save };
       const r = await api.post<CalcEnvelope<BlendCalcResult>>("/calc/blend", body);
       setResult(r);
@@ -125,6 +175,12 @@ export default function Blend() {
     }
   };
 
+  const proceed = () => {
+    setAckKey(recipeKey);
+    void run(pendingSave, true);
+  };
+  const label = (c: BlendComponentIn) => names[c.catalog_id ?? ""] ?? c.catalog_id;
+
   if (!project) return <div className="page"><EmptyState title={t("common.noProject")} /></div>;
   const b = result?.result.blend;
   const sel = b?.properties.find((p) => p.key === selected) ?? null;
@@ -157,12 +213,16 @@ export default function Blend() {
           <tbody>
             {recipe.components.map((c, i) => (
               <tr key={i}>
-                <td><select value={c.material_id ?? ""} aria-label="component material"
-                  onChange={(e) => setRecipe({ ...recipe, components: recipe.components.map((x, k) =>
-                    k === i ? { ...x, material_id: e.target.value } : x) })}>
-                  <option value="">select…</option>
-                  {materials.map((m) => <option key={m.key} value={m.key}>{m.name}</option>)}
-                </select></td>
+                <td>{c.catalog_id ? (
+                  <span title={`catalog entry ${c.catalog_id}`}><Library size={13} aria-hidden="true" /> {label(c)}{" "}
+                    <span className="tag">catalog</span></span>
+                ) : (
+                  <select value={c.material_id ?? ""} aria-label="component material"
+                    onChange={(e) => setRecipe({ ...recipe, components: recipe.components.map((x, k) =>
+                      k === i ? { ...x, material_id: e.target.value } : x) })}>
+                    <option value="">select project material…</option>
+                    {materials.map((m) => <option key={m.key} value={m.key}>{m.name}</option>)}
+                  </select>)}</td>
                 <td><input type="number" step="any" min={0} value={Number.isFinite(c.amount) ? c.amount : ""} aria-label="amount"
                   onChange={(e) => setRecipe({ ...recipe, components: recipe.components.map((x, k) =>
                     k === i ? { ...x, amount: parseFloat(e.target.value) } : x) })} /></td>
@@ -176,10 +236,19 @@ export default function Blend() {
           </tbody>
           <tfoot><tr><td><button type="button" className="secondary" onClick={() => setRecipe({ ...recipe,
             components: [...recipe.components, { material_id: "", amount: 0, unit: recipe.components[0]?.unit ?? "vol%" }] })}>
-            Add component</button></td>
+            Add project material</button></td>
             <td className={isFraction && Math.abs(total - 100) > 0.5 ? "num warn" : "num"}>Σ = {fmt(total, 6)}</td><td /><td /></tr>
           </tfoot>
         </table>
+        <div className="row wrap catalog-add">
+          <CatalogPicker label="add a catalog material to the recipe" placeholder="Add any material from the catalog…"
+            exclude={recipe.components.map((c) => c.catalog_id ?? "")}
+            onPick={(e) => { setNames((n) => ({ ...n, [e.id]: e.name })); setRecipe({ ...recipe, components: [...recipe.components,
+              { catalog_id: e.id, amount: 0, unit: recipe.components[0]?.unit ?? (e.phase === "gas" ? "wt%" : "vol%") }] }); }} />
+          {selection.items.length > 0 && <button type="button" className="secondary" onClick={addFromSelection}>
+            Add catalog selection ({selection.items.length})</button>}
+        </div>
+        {preflight && <PreflightPanel result={preflight} onProceed={proceed} onCancel={() => setPreflight(null)} />}
         {isFraction && Math.abs(total - 100) > 0.5 && !options.normalize && (
           <p className="notice">Fractions sum to {fmt(total, 6)} %, not 100 %. Correct them or enable “normalise”.</p>
         )}

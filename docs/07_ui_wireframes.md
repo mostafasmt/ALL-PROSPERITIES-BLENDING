@@ -65,7 +65,45 @@ Conventions:
 
 ![Dashboard](images/01_dashboard.png)
 
-### 2.2 Material library
+### 2.2 Material catalog
+
+```
+┌ Material catalog          [+ New material] [Add pure compound] [Import] [Export selection/all] ┐
+┌ Filters ─────────────┐┌ 193 materials ──────────────────────────────┐┌ Kerosene (generic) ─── ✕ ┐
+│ [search name/CAS/…]  ││ ☐ Material (formula · CAS · id) │ Category │ ││ built-in · ! generic     │
+│ Category  ☐ … (n)    ││   Phase │ Density │ Sulfur │ MW │ ▮▮▮▯ 75 %  │ ││ template · read-only     │
+│ Phase     ☐ … (n)    ││   Completeness │ Source                      │ ││ [Select] [Add to project]│
+│ Product type ☐ … (n) ││ rows: click = details, ☐ = select           │ ││ [Duplicate] ([Edit]      │
+│ Family, Source       ││ sortable headers · paging                   │ ││ [Delete] if editable)    │
+│ Refinery section [▾] │└─────────────────────────────────────────────┘│ identification, notes    │
+│ Property range       │                                               │ Completeness meter +     │
+│  [prop ▾][min][max]  │                                               │ required/recommended     │
+│  [unit ▾] ☐ has value│                                               │ [Estimate missing]       │
+│ ☐ complete only      │                                               │ [Pseudo-components n=8]  │
+│ ☐ hide templates     │                                               │ Properties: value · unit │
+└──────────────────────┘                                               │ quality · confidence · ± │
+┌ 6 selected  [Blend selected] [Add to project] [Clear] ───────────────┴──────────────────────────┐
+│ (Kerosene ✕) (Asphalt 50/70 ✕) (Diesel ✕) (LPG ✕) (Hydrogen gas ✕) (My gas oil ▲ incomplete ✕) │
+│ hint: gas + liquid selected → use wt%, mol% or mass amounts                                     │
+└─────────────────────────────────────────────────────────────────────────────────────────────────┘
+```
+
+* **New material / Edit** opens a form (react-hook-form + zod): identification (id, name, category, phase,
+  product type, family, CAS with check digit, formula, synonyms), refinery sections, notes, references; a
+  property table (value may be left blank = unknown; unit list restricted to the property's dimension; quality,
+  confidence, uncertainty, source); a composition built from any catalog entries on a wt%/vol%/mol% basis with
+  "calculate properties from the composition"; distillation curves; and a live completeness meter with a button
+  that adds rows for the missing required/recommended properties.
+* **Add pure compound** searches the compound database by name, synonym, CAS or formula and adds the compound
+  (or its liquefied form) with source-labelled properties.
+* **Import** parses the file in the browser first and shows the layout, materials found and every row-level
+  problem (wrong unit dimension, unknown property, non-numeric value, invalid quality/confidence, composition
+  basis); import is disabled while errors remain.
+* **Blend selected** opens the blend calculator with one line per selected entry (equal wt% split).
+
+![Material catalog](images/11_catalog.png)
+
+### 2.2b Project materials
 
 ```
 ┌ Materials [search name/id/category] [New] [Import…]            ┐┌ Editor ──────────────────────────┐
@@ -85,9 +123,14 @@ Conventions:
 ```
 ┌ Recipe ──────────────────────────────── [Run] [Save scenario] [Run & save as material] ┐
 │ Scenario [▾]  Blend name [...]  Blend id [...]  Specification [▾]                      │
-│ Component [▾ material]   Amount [80]   Unit [vol% ▾]  ✕                                │
+│ Component [▾ material] or 📚 catalog entry   Amount [80]   Unit [vol% ▾]  ✕            │
 │ ...                                             Σ = 100                                │
-│ [Add component]   ▸ Calculation options (uncertainty: none/linear/Monte Carlo,         │
+│ [Add project material]  [🔍 Add any material from the catalog…] [Add catalog selection]│
+│ ┌ Check before blending (preflight) ─────────────────────────────────────────────────┐ │
+│ │ errors (block) · warnings · component completeness · property coverage             │ │
+│ │ [Acknowledge warnings and run] [Cancel]                                            │ │
+│ └────────────────────────────────────────────────────────────────────────────────────┘ │
+│                   ▸ Calculation options (uncertainty: none/linear/Monte Carlo,         │
 │                     missing data: range/skip, D86↔TBP method, shrinkage, normalise,    │
 │                     blending-rule overrides per property)                              │
 └────────────────────────────────────────────────────────────────────────────────────────┘
@@ -99,6 +142,12 @@ Conventions:
 ```
 
 ![Blend calculator](images/02_blend.png)
+
+Before every run the recipe is checked (`POST /catalog/preflight`). Blocking errors (for example vol% of a gas
+with liquids) are shown and the blend is not run; warnings (incomplete or estimated components, properties missing
+for some components, mixed phases) must be acknowledged once per recipe.
+
+![Blend preflight](images/12_blend_preflight.png)
 
 ### 2.4 Blend optimiser
 

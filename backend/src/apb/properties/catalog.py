@@ -13,6 +13,7 @@ labelled as such in every result.
 
 from __future__ import annotations
 
+from dataclasses import replace
 from functools import lru_cache
 
 from apb.core.provenance import Confidence
@@ -506,7 +507,8 @@ def _catalog() -> list[PropertyDefinition]:
         ),
         PropertyDefinition(
             "hydrogen_carbon_atomic_ratio", "H/C atomic ratio", G.ELEMENTAL, "dimensionless", "-", "derived",
-            derived_from=("carbon", "hydrogen"), hard_min=0.0, hard_max=4.0, typical_min=0.5, typical_max=4.0,
+            # no hard maximum: hydrocarbons are <= 4 (methane), but H2/H2S-rich gases legitimately exceed it
+            derived_from=("carbon", "hydrogen"), hard_min=0.0, typical_min=0.5, typical_max=4.0,
             blend_confidence=H, blend_notes=("Computed from blended C and H contents.",),
             aliases=("h/c", "h/c atomic"),
         ),
@@ -638,7 +640,127 @@ def _catalog() -> list[PropertyDefinition]:
                          "components containing asphaltenes.",), aliases=("in", "i_n"),
         ),
     ]
-    return P
+    P += _extensions()
+    return [replace(d, phase_scope=_PHASE_SCOPE.get(d.id, d.phase_scope)) for d in P]
+
+
+def _extensions() -> list[PropertyDefinition]:
+    """Pure-component, gas, asphalt, coke, water-stream and catalyst properties."""
+    kay = ("Pseudo-critical value of a mixture by Kay's rule (mole-fraction average). It is NOT the true "
+           "critical point of the mixture; use it only as input to corresponding-states correlations.",)
+    return [
+        # ---- critical constants (pure components; pseudo-critical for mixtures)
+        PropertyDefinition(
+            "critical_temperature", "Critical temperature", G.THERMODYNAMIC, "temperature", "K", "linear_mole",
+            symbol="Tc", hard_min=0.0, min_exclusive=True, hard_max=3000.0, typical_min=5.0, typical_max=1500.0,
+            blend_confidence=L, blend_notes=kay, method_uncertainty=_rel(0.02), aliases=("tc",)),
+        PropertyDefinition(
+            "critical_pressure", "Critical pressure", G.THERMODYNAMIC, "pressure", "kPa", "linear_mole",
+            symbol="Pc", hard_min=0.0, min_exclusive=True, hard_max=1e6, typical_min=100.0, typical_max=25000.0,
+            blend_confidence=L, blend_notes=kay, method_uncertainty=_rel(0.05), aliases=("pc",)),
+        PropertyDefinition(
+            "acentric_factor", "Acentric factor", G.THERMODYNAMIC, "dimensionless", "-", "linear_mole",
+            symbol="ω", hard_min=-1.0, hard_max=3.0, typical_min=-0.3, typical_max=2.0, blend_confidence=L,
+            blend_notes=("Mole-fraction average (common mixing rule for corresponding-states methods).",),
+            method_uncertainty=_abs(0.01), aliases=("omega", "acentric")),
+        # ---- gases
+        PropertyDefinition(
+            "gas_relative_density", "Relative density of gas (air = 1)", G.PHYSICAL, "dimensionless", "-",
+            "linear_mole", symbol="SG_gas", standards=("ISO 6976", "GPA 2172"), hard_min=0.0, min_exclusive=True,
+            hard_max=10.0, typical_min=0.05, typical_max=3.0, blend_confidence=H,
+            blend_notes=("Mole-fraction average: exact for ideal gases (SG = M/M_air).",),
+            method_uncertainty=_rel(0.002), aliases=("gas gravity", "gas specific gravity")),
+        PropertyDefinition(
+            "wobbe_index", "Wobbe index (gross)", G.THERMAL, "volumetric_energy", "MJ/m3", "derived",
+            standards=("ISO 6976", "EN 16726"), hard_min=0.0, hard_max=200.0, typical_min=10.0, typical_max=90.0,
+            blend_confidence=M, derived_from=("hhv_volumetric", "gas_relative_density"),
+            blend_notes=("W = HHV(volumetric, 15 °C) / sqrt(relative density); ideal-gas basis.",),
+            aliases=("wobbe",)),
+        _composition("h2s_content", "Hydrogen sulfide content", G.CONTAMINANTS, symbol="H2S",
+                     standards=("ASTM D5504", "GPA 2261", "ISO 6326"),
+                     description="H2S in a gas or LPG stream, on the reported composition basis.",
+                     aliases=("h2s", "h2s in gas")),
+        # ---- bitumen / asphalt
+        PropertyDefinition(
+            "penetration", "Penetration at 25 °C", G.PHYSICAL, "length", "dmm", "log_mass", symbol="Pen",
+            standards=("ASTM D5", "EN 1426"), hard_min=0.0, min_exclusive=True, hard_max=1000.0,
+            typical_min=1.0, typical_max=500.0, blend_confidence=M, display_unit="dmm",
+            blend_notes=("log(pen) is mass-weighted (Shell Bitumen Handbook); valid for bitumens of similar "
+                         "origin. Measure the blend for specification.",),
+            method_uncertainty=_rel(0.10), aliases=("pen", "needle penetration")),
+        PropertyDefinition(
+            "softening_point", "Softening point (ring and ball)", G.PHYSICAL, "temperature", "K", "linear_mass",
+            symbol="SP", standards=("ASTM D36", "EN 1427"), hard_min=0.0, min_exclusive=True, hard_max=600.0,
+            typical_min=290.0, typical_max=420.0, blend_confidence=M,
+            blend_notes=("Mass-weighted (Shell Bitumen Handbook practice); approximate.",),
+            method_uncertainty=_abs(2.0), aliases=("r&b", "ring and ball")),
+        PropertyDefinition(
+            "viscosity_index", "Viscosity index", G.TRANSPORT, "dimensionless", "-", "not_blendable", symbol="VI",
+            standards=("ASTM D2270", "ISO 2909"), hard_min=-500.0, hard_max=500.0, typical_min=-50.0,
+            typical_max=250.0, blend_confidence=U,
+            blend_notes=("Not averaged: compute VI from the blended kinematic viscosities at 40 °C and 100 °C "
+                         "(ASTM D2270), or measure.",), aliases=("vi",)),
+        # ---- petroleum coke / solids
+        _pct("volatile_matter", "Volatile combustible matter", G.RESIDUE, standards=("ASTM D4421", "ASTM D3175"),
+             typical=(0.0, 60.0), aliases=("vcm", "volatile matter")),
+        _pct("fixed_carbon", "Fixed carbon", G.RESIDUE, standards=("ASTM D3172",), typical=(0.0, 100.0)),
+        PropertyDefinition(
+            "hardgrove_grindability", "Hardgrove grindability index", G.PHYSICAL, "dimensionless", "-",
+            "not_blendable", symbol="HGI", standards=("ASTM D409",), hard_min=0.0, hard_max=200.0,
+            typical_min=20.0, typical_max=120.0, blend_confidence=U,
+            blend_notes=("Not additive; measure the blend.",), aliases=("hgi",)),
+        PropertyDefinition(
+            "bulk_density", "Bulk density", G.PHYSICAL, "density", "kg/m3", "not_blendable", symbol="ρb",
+            standards=("ASTM D4292", "ASTM D4164"), hard_min=0.0, min_exclusive=True, hard_max=25000.0,
+            typical_min=100.0, typical_max=3000.0, blend_confidence=U,
+            blend_notes=("Depends on particle packing; not additive. Measure the blend.",)),
+        # ---- catalysts
+        PropertyDefinition(
+            "surface_area", "Specific surface area (BET)", G.PHYSICAL, "specific_surface_area", "m2/g",
+            "linear_mass", standards=("ASTM D3663",), hard_min=0.0, hard_max=3000.0, typical_min=0.0,
+            typical_max=1500.0, blend_confidence=H, blend_notes=_LINEAR_EXACT, method_uncertainty=_abs(0.0),
+            aliases=("bet", "bet surface area")),
+        PropertyDefinition(
+            "pore_volume", "Pore volume", G.PHYSICAL, "specific_volume", "mL/g", "linear_mass",
+            standards=("ASTM D4222", "ASTM D4284"), hard_min=0.0, hard_max=10.0, typical_min=0.0, typical_max=2.0,
+            blend_confidence=H, blend_notes=_LINEAR_EXACT, method_uncertainty=_abs(0.0)),
+        _metal("molybdenum", "Molybdenum", "Mo", 2e5),
+        _metal("cobalt", "Cobalt", "Co", 1e5),
+        _metal("platinum", "Platinum", "Pt", 1e4),
+        # ---- water streams
+        PropertyDefinition(
+            "ph", "pH", G.CONTAMINANTS, "dimensionless", "-", "not_blendable", symbol="pH",
+            standards=("ASTM D1293",), hard_min=-2.0, hard_max=16.0, typical_min=0.0, typical_max=14.0,
+            blend_confidence=U, blend_notes=("pH is not additive (buffering, equilibria); measure the blend.",)),
+        _pct("total_dissolved_solids", "Total dissolved solids", G.CONTAMINANTS, rule="linear_volume",
+             dimension="mass_concentration", unit="mg/L", typical=(0.0, 300000.0), hard_max=1e6,
+             standards=("ASTM D5907", "SM 2540 C"), aliases=("tds",)),
+        _pct("oil_in_water", "Oil in water", G.CONTAMINANTS, rule="linear_volume", dimension="mass_concentration",
+             unit="mg/L", typical=(0.0, 10000.0), hard_max=1e6, standards=("ASTM D8193", "ISO 9377-2"),
+             aliases=("oiw", "oil content in water")),
+        _pct("chloride_ion", "Chloride (dissolved)", G.CONTAMINANTS, rule="linear_volume",
+             dimension="mass_concentration", unit="mg/L", typical=(0.0, 200000.0), hard_max=1e6,
+             standards=("ASTM D512",), aliases=("chloride", "cl-")),
+    ]
+
+
+# Physical meaning of each default rule with respect to the phases of the components (see
+# PropertyDefinition.phase_scope). Properties not listed are conserved per mass/mole ("any").
+_PHASE_SCOPE: dict[str, str] = {
+    **dict.fromkeys(("density", "thermal_conductivity", "surface_area", "pore_volume"), "same_phase"),
+    **dict.fromkeys(("specific_gravity", "watson_k", "refractive_index", "surface_tension", "wax_content",
+                     "asphaltenes", "resins", "saturates", "sara_aromatics", "conradson_carbon",
+                     "micro_carbon_residue", "ramsbottom_carbon", "ash_content", "sediment",
+                     "volatile_matter", "fixed_carbon", "softening_point", "penetration",
+                     "solubility_blending_number", "tan", "tbn", "bromine_number", "diene_value", "aromaticity",
+                     "latent_heat"), "condensed"),
+    **dict.fromkeys(("kinematic_viscosity", "dynamic_viscosity", "flash_point", "pour_point", "cloud_point",
+                     "freeze_point", "rvp", "true_vapor_pressure", "smoke_point", "ron", "mon", "cetane_number",
+                     "aniline_point", "existent_gum", "potential_gum", "bsw", "salt_content",
+                     "total_dissolved_solids", "oil_in_water", "chloride_ion"), "liquid"),
+    # Le Chatelier applies to the composition of a flammable GAS/VAPOUR mixture, not to liquid compositions
+    **dict.fromkeys(("gas_relative_density", "lower_flammability_limit", "upper_flammability_limit"), "gas"),
+}
 
 
 @lru_cache(maxsize=1)

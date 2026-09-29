@@ -10,15 +10,24 @@ readme = "README.md"
 requires-python = ">=3.11"
 license = { text = "Proprietary" }
 dependencies = [
+  # numerics, optimisation (HiGHS via scipy.optimize.linprog), ODE/equilibrium solvers
   "numpy>=1.26",
   "scipy>=1.11",
+  # tabular import/export and catalog queries
+  "pandas>=2.2",
+  "openpyxl>=3.1",
+  # pure-component data (identifiers for ~76 000 compounds, critical/phase-change/safety data) and
+  # temperature-dependent properties (densities, viscosities, vapour pressures, ...) with method provenance
+  "chemicals>=1.1",
+  "thermo>=0.4",
+  # web API, validation, persistence and schema migrations (SQLite now, PostgreSQL later)
   "fastapi>=0.110",
   "uvicorn[standard]>=0.29",
   "pydantic>=2.6",
   "pydantic-settings>=2.2",
   "sqlalchemy>=2.0",
+  "alembic>=1.13",
   "python-multipart>=0.0.9",
-  "openpyxl>=3.1",
 ]
 
 [project.optional-dependencies]
@@ -30,18 +39,21 @@ dev = [
   "ruff>=0.4",
   "mypy>=1.10",
 ]
-# Independent reference implementations used ONLY by benchmark tests and the
-# component-database build script, never at runtime.
+# Independent reference implementation used ONLY by benchmark tests and the validation report,
+# never at runtime (keeps the runtime free of a second EOS implementation).
 reference = [
   "CoolProp>=6.6",
-  "chemicals>=1.1",
 ]
 
 [tool.setuptools.packages.find]
 where = ["src"]
 
 [tool.setuptools.package-data]
-apb = ["data/*.json"]
+apb = ["data/*.json", "data/catalog/*.json"]
+apb_server = ["migrations/script.py.mako", "migrations/versions/*.py"]
+
+# Extension point: installed packages can register catalog packs, properties, rules, estimators,
+# completeness profiles and reactions via the "apb.plugins" entry-point group (see apb/plugins.py).
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

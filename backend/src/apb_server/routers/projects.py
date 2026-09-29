@@ -8,8 +8,9 @@ from typing import Any
 from fastapi import APIRouter, Depends, File, Request, Response, UploadFile, status
 
 from apb.core.errors import ValidationError
-from apb_server.deps import AppState, projects, state
-from apb_server.schemas import MaterialIn, ProjectIn, ScenarioIn
+from apb_server.deps import AppState, catalog, projects, state
+from apb_server.schemas import FromCatalogIn, MaterialIn, ProjectIn, PublishIn, ScenarioIn
+from apb_server.services.catalog_service import CatalogService
 from apb_server.services.project_service import ProjectService, material_row_dict, project_dict, scenario_dict
 
 router = APIRouter(prefix="/projects", tags=["projects"])
@@ -70,6 +71,36 @@ def list_materials(pid: str, full: bool = False, svc: ProjectService = Depends(p
 def create_material(pid: str, body: MaterialIn, svc: ProjectService = Depends(projects)) -> dict[str, Any]:
     row, _ = svc.upsert_material(pid, body.model_dump(), "created", must_exist=False)
     return material_row_dict(row)
+
+
+@router.post("/{pid}/materials/from-catalog", status_code=status.HTTP_201_CREATED)
+def materials_from_catalog(pid: str, body: FromCatalogIn, svc: ProjectService = Depends(projects),
+                           cat: CatalogService = Depends(catalog)) -> dict[str, Any]:
+    """Copy catalog entries into the project (as versioned project materials, tagged ``catalog:<id>``)."""
+    added: list[str] = []
+    updated: list[str] = []
+    for cid in dict.fromkeys(body.catalog_ids):
+        doc = cat.material_doc(cid)
+        row, created = svc.upsert_material(pid, doc, f"copied from catalog entry '{cid}'",
+                                           must_exist=None if body.replace else False, commit=False)
+        (added if created else updated).append(row.key)
+    svc.s.commit()
+    return {"added": added, "updated": updated}
+
+
+@router.post("/{pid}/materials/{key}/publish", status_code=status.HTTP_201_CREATED)
+def publish_material(pid: str, key: str, body: PublishIn | None = None, svc: ProjectService = Depends(projects),
+                     cat: CatalogService = Depends(catalog)) -> dict[str, Any]:
+    """Publish a project material to the catalog as a user entry (so it can be reused in other projects)."""
+    body = body or PublishIn.model_validate({})
+    doc = dict(svc.material(pid, key).data)
+    doc["id"] = body.catalog_id or key
+    if body.product_type:
+        doc["product_type"] = body.product_type
+    doc["tags"] = [t for t in doc.get("tags", []) if not str(t).startswith("catalog:")]
+    doc["notes"] = (doc.get("notes") or "") + f" Published from project {pid}, material '{key}'."
+    row = cat.create(doc, origin="user", compute=False, note="publish")
+    return cat.detail(row.id)
 
 
 @router.post("/{pid}/materials/import")

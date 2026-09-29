@@ -29,6 +29,7 @@ from apb.core.units import (
 )
 
 COMPOSITION = "composition"  # pseudo-dimension: any of mass/volume/mole fraction
+PHASE_SCOPES = ("any", "same_phase", "condensed", "liquid", "gas")
 _COMPOSITION_CANONICAL = {MASS_FRACTION: "wt%", VOLUME_FRACTION: "vol%", MOLE_FRACTION: "mol%"}
 
 
@@ -93,6 +94,13 @@ class PropertyDefinition:
     derived_from: tuple[str, ...] = ()
     aliases: tuple[str, ...] = ()
     display_unit: str | None = None
+    # Which blends the default rule is physically meaningful for (checked against component phases):
+    #   any        - conserved per mass/mole (elements, metals, heating value, ...): any mix of phases
+    #   same_phase - all components in the same phase (all gas, all liquid or all solid), e.g. density
+    #   condensed  - liquids and/or solids only (no gas components)
+    #   liquid     - liquids only (viscosity, flash/pour/cloud point, RVP, octane, distillation, ...)
+    #   gas        - gases only (e.g. gas relative density)
+    phase_scope: str = "any"
 
     @property
     def is_composition(self) -> bool:
@@ -129,7 +137,8 @@ class PropertyDefinition:
         if self.hard_min is not None and (value < self.hard_min or (self.min_exclusive and value <= self.hard_min)):
             op = ">" if self.min_exclusive else ">="
             return f"{self.name} = {value:g} {self.canonical_unit} is non-physical (must be {op} {self.hard_min:g})"
-        if self.hard_max is not None and value > self.hard_max:
+        # floating-point round-off (e.g. a blended 100 % + 1e-14) is not a physical violation
+        if self.hard_max is not None and value > self.hard_max + 1e-9 * max(1.0, abs(self.hard_max)):
             return f"{self.name} = {value:g} {self.canonical_unit} is non-physical (must be <= {self.hard_max:g})"
         return None
 
@@ -164,6 +173,7 @@ class PropertyDefinition:
             "safety_critical": self.safety_critical,
             "derived_from": list(self.derived_from),
             "aliases": list(self.aliases),
+            "phase_scope": self.phase_scope,
         }
 
 
@@ -181,6 +191,8 @@ class PropertyRegistry:
             raise ValidationError(f"property '{definition.id}': unknown dimension '{definition.dimension}'")
         if definition.dimension != COMPOSITION:
             check_dimension(definition.canonical_unit, definition.dimension)
+        if definition.phase_scope not in PHASE_SCOPES:
+            raise ValidationError(f"property '{definition.id}': phase_scope must be one of {', '.join(PHASE_SCOPES)}")
         self._defs[definition.id] = definition
         for key in (definition.id, definition.name, definition.symbol, *definition.aliases):
             if key:

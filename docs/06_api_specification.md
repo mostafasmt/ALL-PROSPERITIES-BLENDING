@@ -43,7 +43,7 @@ Every `/calc/*` endpoint stores the calculation (unless history is disabled) and
 | Method | Path | Description |
 |---|---|---|
 | GET | `/health` | Liveness and engine version |
-| GET | `/meta` | Engine version and catalogue sizes (properties, rules, components, specifications, reactions) |
+| GET | `/meta` | Engine version and sizes (properties, rules, components, specifications, reactions, catalog materials, estimators) and loaded plugins |
 | GET | `/properties` | Property catalogue (definition, units, rules, limits, standards, caveats) |
 | GET | `/units` | Conversion table per dimension (`unit`, `factor`, `offset` to the reference unit) |
 | POST | `/units/convert` | `{value, from_unit, to_unit, difference}` → converted value (offset ignored for differences) |
@@ -53,6 +53,30 @@ Every `/calc/*` endpoint stores the calculation (unless history is disabled) and
 | GET | `/reactions/library` | Refinery reaction library (27 reactions) |
 | GET | `/cut-presets` | Cut schemes (`atmospheric`, `full_range`) |
 | GET | `/samples` | Illustrative sample materials, recipes and network |
+
+### Material catalog
+
+See [11_material_catalog.md](11_material_catalog.md). Built-in, sample and plugin entries are read-only
+(`CATALOG.READ_ONLY`); duplicate them to edit.
+
+| Method | Path | Description |
+|---|---|---|
+| GET | `/catalog/materials` | Search. `q` (name, synonym, CAS, formula, tag, product type, section); repeatable filters `category`, `phase`, `product_type`, `family`, `origin`; `section`, `tag`, `has_property`; range `prop` + `prop_min`/`prop_max` + `prop_unit` (converted; wrong dimension → `UNIT.MISMATCH`); `ready`, `template`; `sort` (`relevance`, `name`, `category`, `origin`, `completeness`, `updated`, `-` for descending); `limit` ≤ 500, `offset` → `{total, items[], facets{}}` |
+| POST | `/catalog/materials` | Create a custom material (catalog document; only id, name, category, phase required; `compute_from_composition`) |
+| GET, PUT, DELETE | `/catalog/materials/{id}` | Detail (document, completeness report, issues) / update / delete |
+| POST | `/catalog/materials/{id}/duplicate` | Editable copy `{id?, name?}` |
+| POST | `/catalog/materials/{id}/estimate` | `{apply, targets?}` → estimates (method, reference, uncertainty, inputs); `apply` stores them |
+| POST | `/catalog/materials/{id}/compute` | Recalculate a mixture from its composition |
+| GET | `/catalog/materials/{id}/completeness` | Completeness report |
+| POST | `/catalog/completeness` | Completeness of an unsaved document `{material, product_type?}` |
+| POST | `/catalog/preflight` | `{project_id?, components[{catalog_id \| material_id \| material, amount, unit}], properties?, normalize}` → `{ok, requires_acknowledgement, errors[], warnings[], components[], fractions, coverage[]}` |
+| POST | `/catalog/import` | Multipart `.csv`, `.xlsx`, `.json` → `{created[], updated[], rejected[{id, error}], issues[]}` |
+| GET | `/catalog/export?format=json\|csv\|xlsx&ids=a,b` | Catalog pack (JSON) or property table (CSV/XLSX) |
+| GET | `/catalog/compounds/search?q=` | Compound database search (name, synonym, CAS, formula) |
+| POST | `/catalog/compounds` | Add a compound `{identifier, liquefied?, id?, name?}` (an existing built-in entry is returned instead of a duplicate) |
+| POST | `/catalog/pseudo-components` | `{catalog_id \| material_id \| material, n \| cut_points_c, save, prefix}` → pseudo-components (saved with origin `assay`) |
+| GET | `/catalog/taxonomy` | Categories, phases, origins, product types, refinery sections, families, completeness profiles, estimators |
+| GET | `/catalog/packs` | Loaded packs and plugins, load issues, entry counts by origin |
 
 ### Projects, materials and scenarios
 
@@ -67,6 +91,8 @@ Every `/calc/*` endpoint stores the calculation (unless history is disabled) and
 | POST | `/projects/{pid}/materials/import` | Multipart upload of `.csv`, `.xlsx` or `.json` → `{created, updated, issues}` |
 | GET, PUT, DELETE | `/projects/{pid}/materials/{key}` | Read / update (`?note=` stored with the version) / delete |
 | GET | `/projects/{pid}/materials/{key}/versions` | Version history (document, actor, note, time) |
+| POST | `/projects/{pid}/materials/from-catalog` | `{catalog_ids[], replace}` → copy catalog entries into the project `{added[], updated[]}` (`MATERIAL.EXISTS` unless `replace`) |
+| POST | `/projects/{pid}/materials/{key}/publish` | `{catalog_id?, product_type?}` → publish a project material as a user catalog entry |
 | GET, POST | `/projects/{pid}/scenarios` | List / create `{name, kind, input}` |
 | PUT, DELETE | `/projects/{pid}/scenarios/{sid}` | Update / delete |
 
@@ -74,11 +100,11 @@ Every `/calc/*` endpoint stores the calculation (unless history is disabled) and
 
 | Method | Path | Body (main fields) | Result |
 |---|---|---|---|
-| POST | `/calc/blend` | `project_id?`, `recipe{id, name, components[{material_id \| material \| recipe, amount, unit}]}`, `options`, `spec_id?` or `spec?`, `save_as_material` | `blend` (BlendResult), `material` (blend as a material document), `spec_report?`, `saved_material?` |
-| POST | `/calc/optimize` | `components[{material_id \| material, cost, min_amount, max_amount}]`, `constraints[]` and/or `spec_id`, `basis`, `total_amount` | `status`, `amounts`, `fractions`, `cost`, `constraints[]` (LP and verified values, satisfied, binding, shadow price, relaxation needed when infeasible), `verification` (full engine blend), `issues`, `message` |
+| POST | `/calc/blend` | `project_id?`, `recipe{id, name, components[{material_id \| catalog_id \| material \| recipe, amount, unit}]}`, `options`, `spec_id?` or `spec?`, `save_as_material` | `blend` (BlendResult), `material` (blend as a material document), `spec_report?`, `saved_material?` |
+| POST | `/calc/optimize` | `components[{material_id \| catalog_id \| material, cost, min_amount, max_amount}]`, `constraints[]` and/or `spec_id`, `basis`, `total_amount` | `status`, `amounts`, `fractions`, `cost`, `constraints[]` (LP and verified values, satisfied, binding, shadow price, relaxation needed when infeasible), `verification` (full engine blend), `issues`, `message` |
 | POST | `/calc/distillation/convert` | `curve`, `target` (`TBP` \| `D86`), `method` | converted curve, issues |
 | POST | `/calc/distillation/interpolate` | `curve`, `percents[]`, `reconcile`, `smooth` | points with extrapolated flags, reconciliation adjustments, fit |
-| POST | `/calc/distillation/cuts` | `material_id` or `material`, `cuts[{name, start_c, end_c}]` or `preset`, `step_k`, `d86_method` | cuts (yields ± u, properties, pseudo-component, open-end flags), completed TBP, closure, characterisation, `cut_materials` |
+| POST | `/calc/distillation/cuts` | `material_id`, `catalog_id` or `material`, `cuts[{name, start_c, end_c}]` or `preset`, `step_k`, `d86_method` | cuts (yields ± u, properties, pseudo-component, open-end flags), completed TBP, closure, characterisation, `cut_materials` |
 | POST | `/calc/thermo/eos` | state (`components`, `composition`, `temperature`, `pressure`, `model`, `kij`) | `z_roots`, `z_stable`, `phi` (fugacity coefficients), `density_kg_m3`, `molar_volume_m3_mol`, `enthalpy_departure_J_mol` |
 | POST | `/calc/thermo/flash` | state | `phase` (two-phase, liquid or vapor after the stability test), `beta` (vapour fraction), `x`, `y`, `k`, `z_liquid`, `z_vapor`, convergence, issues |
 | POST | `/calc/thermo/psat` | `component`, `temperature`, `model` | vapour pressure |

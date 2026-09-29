@@ -47,13 +47,14 @@ from apb.core.provenance import (
 from apb.core.validation import check_property_consistency, check_property_value
 from apb.correlations import petroleum as pc
 from apb.distillation.blending import blend_curves
-from apb.distillation.curves import CurveBasis, CurveType, DistillationCurve
+from apb.distillation.curves import CURVE_PREFERENCE, CurveBasis, CurveType, DistillationCurve
 from apb.models.material import Material, MaterialCategory, Phase, PropertySet, StreamRole
 from apb.properties.catalog import default_registry
 from apb.properties.registry import PropertyDefinition, PropertyRegistry
 from apb.uncertainty import propagation
 
 _T_ROUND = 2  # decimals (K) when grouping temperatures
+M_AIR = 28.9647  # g/mol, dry air (ISO 6976)
 D86_MAX_TBP95 = 693.15  # K: ASTM D86 is not applicable to materials boiling much above ~400 °C
 _EXACT_RULES = {"linear_mass", "linear_volume", "linear_mole", "linear_composition", "molar_mass",
                 "carbon_weighted"}
@@ -61,7 +62,7 @@ _D86_POINTS = {"d86_ibp": 0.0, "d86_t10": 10.0, "d86_t50": 50.0, "d86_t90": 90.0
                "d86_fbp": 100.0}
 _EVAP = {"e70": 70.0, "e100": 100.0, "e150": 150.0, "e250": 250.0, "e350": 350.0}
 _DERIVED_ORDER = ["api_gravity", "aki", "octane_sensitivity", "carbon_hydrogen_ratio",
-                  "hydrogen_carbon_atomic_ratio", "hhv_volumetric", *list(_D86_POINTS), *list(_EVAP),
+                  "hydrogen_carbon_atomic_ratio", "hhv_volumetric", "wobbe_index", *list(_D86_POINTS), *list(_EVAP),
                   "cetane_index", "watson_k", "dynamic_viscosity"]
 
 
@@ -320,7 +321,7 @@ class BlendEngine:
 
     @staticmethod
     def _component_curve(m: Material) -> DistillationCurve | None:
-        c = m.curve("TBP", "D2892", "D5236", "D86", "D1160", "D2887", "D7169")
+        c = m.curve(*CURVE_PREFERENCE)
         if c is not None:
             return c
         pts = [(pct, m.value(pid)) for pid, pct in _D86_POINTS.items() if m.value(pid) is not None]
@@ -387,6 +388,12 @@ class BlendEngine:
         res.trace = CalculationTrace(rule.id, rule.name, rule.reference, rule.equation, inputs,
                                      children=[pv.trace for pv in pvs if pv is not None and pv.trace is not None])
 
+        scope_problem = _phase_scope_problem(defn.phase_scope, ctx.materials)
+        if scope_problem is not None:
+            res.status, res.confidence, res.quality = "not_blendable", Confidence.UNRELIABLE, DataQuality.ESTIMATED
+            res.issues.append(warning("BLEND.PHASE_NOT_APPLICABLE", f"{defn.name}: {scope_problem}",
+                                      property=defn.id, phase_scope=defn.phase_scope))
+            return res
         if rule.kind == RuleKind.NOT_BLENDABLE:
             res.status, res.confidence, res.quality = "not_blendable", Confidence.UNRELIABLE, DataQuality.ESTIMATED
             res.issues.append(warning("BLEND.NOT_BLENDABLE",
@@ -631,6 +638,26 @@ class BlendEngine:
             v = hv.value * rho.value
             u = v * math.hypot(ustd(hv) / hv.value, ustd(rho) / rho.value)
             return make(v, [hv, rho], "HHV x density", "HHV_vol = HHV · ρ15", u)
+        if pid == "wobbe_index":
+            if not all(m.phase == Phase.GAS for m in ctx.materials):
+                return None  # defined for fuel gases only
+            hv = get("hhv_volumetric")
+            sg = get("gas_relative_density")
+            if hv is None:
+                return None
+            if sg is not None:
+                v = hv.value / math.sqrt(sg.value)
+                u = v * math.hypot(ustd(hv) / hv.value, 0.5 * ustd(sg) / sg.value)
+                return make(v, [hv, sg], "Wobbe index", "W = HHV_vol / sqrt(d)", u)
+            mw = get("molecular_weight")
+            if mw is None:
+                return None
+            d = mw.value / M_AIR
+            v = hv.value / math.sqrt(d)
+            u = v * math.hypot(ustd(hv) / hv.value, 0.5 * ustd(mw) / mw.value)
+            return make(v, [hv, mw], "Wobbe index (ideal-gas relative density)",
+                        f"W = HHV_vol / sqrt(M / {M_AIR})", u,
+                        notes=("relative density taken as M/M_air (ideal gas)",))
         if pid in _D86_POINTS:
             if ctx.d86 is None:
                 return None
@@ -871,6 +898,43 @@ class _Ctx:
         return None
 
 
+_SCOPE_TEXT = {
+    "same_phase": "the mixing rule needs all components in the same phase",
+    "condensed": "the mixing rule applies to liquids and solids only",
+    "liquid": "the mixing rule applies to liquids only",
+    "gas": "the mixing rule applies to gas mixtures only",
+}
+
+
+def _phase_scope_problem(scope: str, materials: list[Material]) -> str | None:
+    """Why a property's rule does not apply to this set of component phases (None if it does).
+
+    Components of unknown phase are treated as liquids (the default for petroleum materials).
+    """
+    if scope == "any":
+        return None
+    phases = [Phase.LIQUID if m.phase == Phase.UNKNOWN else m.phase for m in materials]
+
+    def names(pred: Callable[[Phase], bool]) -> str:
+        return ", ".join(m.name for m, p in zip(materials, phases, strict=True) if pred(p))
+
+    offenders = ""
+    if scope == "liquid":
+        offenders = names(lambda p: p != Phase.LIQUID)
+    elif scope == "condensed":
+        offenders = names(lambda p: p in (Phase.GAS, Phase.MULTIPHASE))
+    elif scope == "gas":
+        offenders = names(lambda p: p != Phase.GAS)
+    elif scope == "same_phase":
+        if Phase.MULTIPHASE in phases:
+            offenders = names(lambda p: p == Phase.MULTIPHASE)
+        elif len(set(phases)) > 1:
+            offenders = ", ".join(f"{m.name} ({p.value})" for m, p in zip(materials, phases, strict=True))
+    if not offenders:
+        return None
+    return f"not applicable to this blend - {_SCOPE_TEXT[scope]} (offending components: {offenders})"
+
+
 def _fail(res: PropertyResult, code: str, message: str) -> PropertyResult:
     res.status, res.value = "error", None
     res.confidence, res.quality = Confidence.UNRELIABLE, DataQuality.ESTIMATED
@@ -884,6 +948,7 @@ _DEPENDENCIES = {
     "api_gravity": ("specific_gravity",), "aki": ("ron", "mon"), "octane_sensitivity": ("ron", "mon"),
     "carbon_hydrogen_ratio": ("carbon", "hydrogen"), "hydrogen_carbon_atomic_ratio": ("carbon", "hydrogen"),
     "hhv_volumetric": ("hhv", "density"), "cetane_index": ("density", "cetane_index"),
+    "wobbe_index": ("hhv", "density", "gas_relative_density", "molecular_weight"),
     "watson_k": ("specific_gravity", "watson_k"), "dynamic_viscosity": ("kinematic_viscosity", "density"),
     "aromaticity": ("carbon",),
 }

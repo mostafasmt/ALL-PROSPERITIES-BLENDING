@@ -41,7 +41,7 @@ from apb.core.units import convert
 from apb.correlations import petroleum as pc
 from apb.distillation.characterization import SliceModel, characterize_curve
 from apb.distillation.conversions import tbp_to_d86, to_tbp
-from apb.distillation.curves import CurveBasis, CurveType, DistillationCurve
+from apb.distillation.curves import CURVE_PREFERENCE, CurveBasis, CurveType, DistillationCurve
 from apb.models.material import Material, MaterialCategory, PropertySet
 
 # default engineering allowances for TBP temperature uncertainty (1-sigma, K) by data quality
@@ -162,7 +162,7 @@ def analyze_cuts(material: Material, cuts: list[CutSpec], engine: BlendEngine | 
                  step_k: float = 5.0, d86_method: str = "daubert_1994") -> CutAnalysis:
     engine = engine or BlendEngine()
     issues: list[Issue] = []
-    src = material.curve("TBP", "D2892", "D5236", "D86", "D1160", "D2887", "D7169")
+    src = material.curve(*CURVE_PREFERENCE)
     if src is None:
         raise InsufficientDataError(f"{material.name}: a distillation curve is required for cut analysis",
                                     code="CUTS.NO_CURVE")

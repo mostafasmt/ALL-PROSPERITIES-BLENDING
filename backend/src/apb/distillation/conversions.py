@@ -189,6 +189,15 @@ def to_tbp(curve: DistillationCurve, method: str = "daubert_1994") -> tuple[Dist
         return curve, []
     if ct == CurveType.D86:
         return d86_to_tbp(curve, method)
+    if ct == CurveType.D5177:
+        tbp = DistillationCurve(CurveType.TBP, curve.basis, curve.percents, curve.temperatures, None,
+                                weakest_quality([curve.quality, DataQuality.ESTIMATED]), curve.source, curve.label,
+                                (*curve.notes, "reported as 'ASTM D5177'; treated as vacuum-potstill TBP (AET)"),
+                                curve.supported_range)
+        return tbp, [warning("DISTILLATION.D5177_UNVERIFIED",
+                             "curve labelled 'ASTM D5177': APB does not recognise this designation as a distillation "
+                             "standard and treats the data as a vacuum-potstill TBP (D5236-equivalent, "
+                             "atmospheric-equivalent temperatures). Confirm the test method.")]
     if ct == CurveType.D1160:
         aet = d1160_to_aet(curve)
         tbp = DistillationCurve(CurveType.TBP, aet.basis, aet.percents, aet.temperatures, None,

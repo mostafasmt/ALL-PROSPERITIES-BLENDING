@@ -103,6 +103,16 @@ blend_confidence, blend_notes[], safety_critical, derived_from[], aliases[], met
 On output, each property also carries `canonical_value` and `canonical_unit`. On input, any unit accepted for
 the property's dimension may be used; composition units must match the property's allowed bases.
 
+Optional keys:
+
+* `composition` + `composition_basis` - a mixture of other materials (catalog or project ids):
+  `"composition": [{"component": "propane_liq", "amount": 60}, {"component": "n_butane_liq", "amount": 40}],
+  "composition_basis": "mass"` (mass, volume or mole; the sum may not exceed 100 %).
+* Catalog entries add `product_type`, `family`, `refinery_sections`, `cas`, `formula`, `synonyms`, `template`,
+  `notes`, `references`, `origin`, `pack` and `version` (see [11_material_catalog.md](11_material_catalog.md)).
+  The same document works as a project material and as a catalog entry.
+* `uncertainty_basis` - how a stated uncertainty was obtained (kept through import/export).
+
 ### 1.4 Property result (JSON excerpt)
 
 ```json
@@ -144,6 +154,7 @@ erDiagram
     materials ||--o{ material_versions : "has history"
     projects ||--o{ calculations : "optional scope"
     projects ||--o{ audit_events : "optional scope"
+    catalog_materials ||--o{ catalog_property_index : "indexed values"
 
     projects {
       string id PK "uuid hex"
@@ -208,6 +219,42 @@ erDiagram
       json details
       bool deleted
     }
+    catalog_materials {
+      string id PK "catalog id"
+      string name "indexed"
+      string category "indexed"
+      string phase "indexed"
+      string product_type "indexed, nullable"
+      string family "indexed, nullable"
+      string origin "builtin | sample | plugin | compound_db | user | import | assay"
+      string pack
+      string cas "indexed, nullable"
+      string formula "indexed, nullable"
+      bool template
+      bool read_only "builtin, sample and plugin entries"
+      json tags
+      json sections
+      text search_text "name, synonyms, CAS, formula, tags, sections"
+      json data "catalog document (1.3 + catalog keys)"
+      json completeness "summary + headline values"
+      float completeness_score "indexed"
+      bool ready "indexed"
+      int property_count
+      string content_hash "SHA-256 of the document"
+      int version
+      string created_by
+      datetime created_at
+      datetime updated_at
+    }
+    catalog_property_index {
+      int id PK
+      string material_id FK "cascade delete"
+      string property_id "index (property_id, value)"
+      float value "canonical unit"
+      float temperature "K, nullable"
+      string quality
+      string confidence
+    }
 ```
 
 ### 2.1 Rules
@@ -220,16 +267,21 @@ erDiagram
   inputs can be found and compared across time.
 * **Audit events** are append-only. The API exposes no update or delete for them. The `deleted` flag exists for
   administrative redaction in a later phase, not for normal use.
+* **Catalog entries** with origin builtin, sample or plugin are read-only mirrors of the engine's catalog; they are
+  re-synchronised at start-up when their content hash changes and removed when their pack disappears. User
+  entries are never overwritten by the sync. Each write bumps `version` and writes an audit event.
 * JSON columns use SQLAlchemy's generic `JSON` type (SQLite JSON locally, `json` on PostgreSQL).
+* The schema is versioned with **Alembic** (`apb_server/migrations`: `0001` baseline, `0002` catalog). The server
+  upgrades the database at start-up; databases created before migrations existed are stamped at `0001` first.
 
 ## 3. Import formats
 
 | Format | Layout |
 |---|---|
-| CSV (long) | `material_id, material_name, category, phase, property, value, unit, quality, uncertainty, temperature, temperature_unit, source, method`, one row per value |
+| CSV (long) | `material_id, material_name, category, phase, property, value, unit, quality, confidence, uncertainty, uncertainty_unit, uncertainty_basis, temperature, temperature_unit, pressure, pressure_unit, source, source_kind, method`, one row per value; rows with a `component` column are composition lines (wt%/vol%/mol%, one basis per material); catalog imports also read `product_type, cas, formula, family, synonyms, refinery_sections, notes, references, description, tags` |
 | CSV (wide) | `material_id, material_name[, category, phase]`, then one column per property: `density@15C [kg/m3]`, `sulfur [wt%]` |
 | XLSX | sheet `materials` (long or wide) plus optional sheet `distillation` with `material_id, curve_type, basis, percent, temperature, unit` |
-| JSON | `{"materials": [<material document>, ...]}`, a list, or one document |
+| JSON | `{"materials": [<material document>, ...]}` (a catalog pack, optionally with `pack` and `defaults`), a list, or one document |
 
 Examples are in [`examples/`](../examples): `materials_long.csv`, `materials_wide.csv` and `crude_assay.json` (a
 crude with a TBP curve and a sulfur distribution curve). A test keeps them valid.

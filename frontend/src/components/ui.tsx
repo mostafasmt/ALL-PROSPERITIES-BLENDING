@@ -172,3 +172,17 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, EBState> {
     return this.props.children;
   }
 }
+
+export function Modal({ title, onClose, children, wide = false }:
+  { title: ReactNode; onClose: () => void; children: ReactNode; wide?: boolean }) {
+  return (
+    <div className="modal-backdrop" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+      <div className={wide ? "modal wide" : "modal"} role="dialog" aria-modal="true" aria-label={typeof title === "string" ? title : undefined}
+        onKeyDown={(e) => { if (e.key === "Escape") onClose(); }}>
+        <header className="card-head"><h2>{title}</h2>
+          <button type="button" className="link" onClick={onClose} aria-label="close dialog">✕</button></header>
+        <div className="card-body">{children}</div>
+      </div>
+    </div>
+  );
+}

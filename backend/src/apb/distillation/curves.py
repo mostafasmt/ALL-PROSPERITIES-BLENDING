@@ -38,11 +38,18 @@ class CurveType(str, Enum):
     D1160 = "D1160"  # reduced-pressure distillation of heavy fractions
     D2887 = "D2887"  # simulated distillation by GC (mass basis)
     D7169 = "D7169"  # high-temperature simulated distillation (mass basis)
+    # Accepted because users report it; APB does not recognise ASTM D5177 as a distillation standard and
+    # treats such curves as vacuum-potstill TBP data (D5236-equivalent AET) with a warning on every use.
+    D5177 = "D5177"
     CUSTOM = "CUSTOM"
 
     @property
     def is_true_boiling(self) -> bool:
         return self in (CurveType.TBP, CurveType.D2892, CurveType.D5236)
+
+
+# Order of preference when a material has several curves (true boiling first).
+CURVE_PREFERENCE = ("TBP", "D2892", "D5236", "D5177", "D86", "D1160", "D2887", "D7169")
 
 
 class CurveBasis(str, Enum):

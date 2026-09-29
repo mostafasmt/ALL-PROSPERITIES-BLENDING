@@ -15,6 +15,8 @@ round trip reproduces exactly the same canonical values.
 
 from __future__ import annotations
 
+import math
+from dataclasses import replace
 from typing import Any
 
 from apb.core.errors import Issue, ValidationError
@@ -68,6 +70,9 @@ def material_from_dict(d: dict[str, Any], registry: PropertyRegistry) -> tuple[M
                 pressure_unit=p.get("pressure_unit", "kPa"), source=_src(p.get("source")), method=_s(p.get("method")))
         except KeyError as exc:
             raise ValidationError(f"material '{m.id}': property entry missing {exc}") from None
+        basis = _s(p.get("uncertainty_basis"))
+        if basis and pv.uncertainty is not None:
+            pv = replace(pv, uncertainty=replace(pv.uncertainty, basis=basis[:500]))
         m.properties.add(pv)
         issues.extend(iss)
     for c in d.get("distillation", []):
@@ -81,6 +86,9 @@ def material_from_dict(d: dict[str, Any], registry: PropertyRegistry) -> tuple[M
             supported_range=c.get("supported_range"))
         m.distillation.append(curve)
         issues.extend(curve.validate())
+    comp = d.get("composition")
+    if comp:
+        m.composition, m.composition_basis = _composition(comp, d.get("composition_basis", "mole"), m.id)
     for c in d.get("property_curves", []):
         defn = registry.resolve(c["property"])
         unit = c.get("unit") or defn.canonical_unit
@@ -98,6 +106,30 @@ def material_from_dict(d: dict[str, Any], registry: PropertyRegistry) -> tuple[M
     return m, issues
 
 
+def _composition(comp: Any, basis: Any, mid: str) -> tuple[dict[str, float], str]:
+    """Validate a composition given as {component: percent} or [{component, amount}] on one basis."""
+    if basis not in ("mass", "volume", "mole"):
+        raise ValidationError(f"material '{mid}': composition_basis must be mass, volume or mole")
+    items = comp.items() if isinstance(comp, dict) else [(c.get("component"), c.get("amount")) for c in comp]
+    out: dict[str, float] = {}
+    for name, amount in items:
+        key = _s(name)
+        if not key or len(key) > 128:
+            raise ValidationError(f"material '{mid}': composition entries need a component id (1-128 chars)")
+        try:
+            v = float(amount)
+        except (TypeError, ValueError):
+            raise ValidationError(f"material '{mid}': composition amount for '{key}' is not a number") from None
+        if not math.isfinite(v) or v < 0:
+            raise ValidationError(f"material '{mid}': composition amount for '{key}' must be >= 0")
+        out[key] = out.get(key, 0.0) + v
+    total = math.fsum(out.values())
+    if total > 100.0 + 0.5:
+        raise ValidationError(f"material '{mid}': composition sums to {total:.4g} % (> 100 %)",
+                              code="MATERIAL.COMPOSITION_SUM")
+    return out, basis
+
+
 def material_to_dict(m: Material) -> dict[str, Any]:
     props = []
     for pv in m.properties:
@@ -113,6 +145,7 @@ def material_to_dict(m: Material) -> dict[str, Any]:
         if pv.uncertainty is not None and pv.uncertainty.std is not None:
             entry["uncertainty"] = pv.uncertainty.std
             entry["uncertainty_unit"] = "K" if pv.unit == "K" else pv.unit
+            entry["uncertainty_basis"] = pv.uncertainty.basis
         props.append(entry)
     return {
         "id": m.id, "name": m.name, "category": m.category.value, "phase": m.phase.value,
@@ -129,6 +162,8 @@ def material_to_dict(m: Material) -> dict[str, Any]:
                              "temperature": None if pc.temperature is None else pc.temperature - 273.15,
                              "quality": pc.quality.value, "source": pc.source.to_dict()}
                             for pc in m.property_curves],
+        **({"composition": [{"component": k, "amount": v} for k, v in m.composition.items()],
+            "composition_basis": m.composition_basis} if m.composition else {}),
     }
 
 

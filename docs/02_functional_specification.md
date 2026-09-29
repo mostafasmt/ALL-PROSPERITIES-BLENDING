@@ -16,22 +16,45 @@ Status column: **P1** = implemented in Phase 1, **P2+** = planned (see [10_roadm
 
 | ID | Requirement | Status |
 |---|---|---|
-| M-1 | A material has a unique ID (per project), name, category (pure component, pseudo-component, mixture, crude oil, condensate, refinery stream, intermediate, product cut, blendstock, product, blend, gas, additive, water, solid, utility), phase (gas, liquid, solid, multiphase, unknown), stream role, description and tags. | P1 |
+| M-1 | A material has a unique ID (per project), name, category (pure component, pseudo-component, mixture, crude oil, condensate, refinery stream, intermediate, product cut, blendstock, product, blend, gas, additive, chemical, catalyst, water, solid, utility), phase (gas, liquid, solid, multiphase, unknown), stream role, description and tags. | P1 |
 | M-2 | Stream roles: feed (entering), product (leaving), intermediate (produced and consumed), recycle, blend component, stored, fuel, flare, loss, utility, effluent. | P1 |
 | M-3 | A property value records value, unit, quality, confidence, uncertainty, source (kind, reference, method), conditions (temperature, pressure) and the entered unit. Values are stored in canonical units; the entered value and unit are kept for display and audit. | P1 |
 | M-4 | Several values of the same property at different temperatures are allowed (for example viscosity at 40 °C and 100 °C). | P1 |
-| M-5 | Distillation curves of type TBP, D2892, D5236, D86, D1160 (with pressure), D2887 and D7169 on a volume or mass basis. | P1 |
+| M-5 | Distillation curves of type TBP, D2892, D5236, D5177 (treated as D5236-equivalent, with a warning), D86, D1160 (with pressure), D2887 and D7169 (SimDist) on a volume or mass basis. | P1 |
 | M-6 | Property distribution curves (for example sulfur, density or viscosity against mid-percent distilled) for assays. | P1 |
 | M-7 | Pure components can be linked to the component database (Tc, Pc, ω, Cp, ΔHf, safety data). | P1 |
 | M-8 | Every save creates a new material version with actor and note; old versions stay readable. | P1 |
 | M-9 | Import from CSV (long or wide layout), XLSX (`materials` and `distillation` sheets) and JSON; the import report lists warnings such as unknown columns or out-of-range values. | P1 |
 | M-10 | Input validation: hard physical limits reject impossible values (negative absolute temperature, fractions above 100 %); typical-range limits produce warnings; consistency checks run across properties (pour point more than 3 K above cloud point, MON above RON, LHV above HHV, LFL above UFL, flash point above the boiling range, density inconsistent with SG or API). | P1 |
-| M-11 | Pseudo-component and assay library management with per-lab provenance; LIMS connectors. | P2+ |
+| M-11 | A material may be defined by a composition of other materials (mass, volume or mole basis, ≤ 100 %); its properties are calculated with the blend engine. | P1 |
+| M-12 | LIMS connectors and per-lab assay management. | P2+ |
+
+## 2a. Material catalog
+
+See [11_material_catalog.md](11_material_catalog.md) for content, sources and formats.
+
+| ID | Requirement | Status |
+|---|---|---|
+| C-1 | An application-wide catalog of materials that is not a fixed list: built-in data packs (pure compounds, petroleum product templates, gases and mixtures, utilities and chemicals, catalysts and additives, samples), the compound database, plugins, data packs from `APB_CATALOG_PATH`, and user entries. | P1 |
+| C-2 | Search by name, synonym, CAS, formula, tag, product type and refinery section; filters (facets with counts) by category, phase, product type, chemical family and source; property-range filter in any unit of the property; "has property", "complete only" and "hide templates" filters; sorting and paging. | P1 |
+| C-3 | Free selection of any number of entries of any kind (for example kerosene + asphalt + hydrogen + a custom material + a pseudo-component) for a blend, an optimisation, a cut analysis or a project. | P1 |
+| C-4 | Custom materials with category, phase, product type, family, CAS (check digit validated), formula, synonyms, refinery sections, composition, properties with units and provenance, notes and references. Unknown properties may be left out and added or estimated later. Built-in entries are read-only and can be duplicated for editing. | P1 |
+| C-5 | Import from CSV/XLSX/JSON with a row-by-row preview; units are validated against each property's dimension and composition rows against wt%/vol%/mol% (one basis per material); quality, confidence, uncertainty and source are preserved. Export as JSON pack, CSV or XLSX. | P1 |
+| C-6 | Property completeness per material against a profile for its kind: known, correlated, estimated, unreliable, missing; score and readiness. Incomplete materials can be used, but a blend preflight lists the gaps and requires explicit acknowledgement. | P1 |
+| C-7 | Estimation of missing properties by registered correlations (preview, then apply to editable entries); estimates never overwrite data and carry their method, reference and uncertainty. | P1 |
+| C-8 | Pure compounds from the compound database (~70 000 compounds) with source-labelled properties, including liquefied (saturated liquid at 15 °C) variants of gases. | P1 |
+| C-9 | Pseudo-components from any material with a distillation curve (equal intervals or cut points), saved to the catalog with their parent. | P1 |
+| C-10 | Extensible without core changes: plugins (`apb.plugins` entry points or `APB_PLUGINS`) add properties, rules, estimators, completeness profiles, vocabularies, materials and reactions; failures are reported, not fatal. | P1 |
+| C-11 | Catalog persisted in the database with a property-value index for range search; schema managed by Alembic migrations (SQLite now, PostgreSQL ready). | P1 |
 
 ## 3. Property framework
 
-112 properties in 16 groups: physical, thermal, thermodynamic, transport, volatility, distillation, cold flow,
-safety, fuel quality, elemental, hydrocarbon types, metals, contaminants, residue, stability, compatibility.
+134 properties in 16 groups: physical, thermal, thermodynamic, transport, volatility, distillation, cold flow,
+safety, fuel quality, elemental, hydrocarbon types, metals, contaminants, residue, stability, compatibility -
+including SARA, CCR/MCR/Ramsbottom, ash, sediment, volatile matter and fixed carbon, penetration and softening
+point, acidity/basicity, bromine and diene values, pH, dissolved solids, oil-in-water, surface area and pore volume.
+Each definition also states its **phase applicability** (any phase, same phase, condensed, liquid or gas): a
+blend of phases outside that scope reports the property as not applicable instead of computing it.
 Each definition specifies the dimension, canonical and display units, the default blending rule and accepted
 alternatives, blend confidence, caveats, test methods, hard and typical limits, temperature dependence and
 aliases. The full catalogue is available at `GET /api/v1/properties` and in the UI (Help page).

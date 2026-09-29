@@ -117,6 +117,8 @@ export default function Dashboard() {
       </Card>
       <Card title="Workflow">
         <ol className="workflow">
+          <li><a href="#/catalog">Pick materials from the catalog</a> — crude oils, refinery streams, products, gases,
+            pure compounds, chemicals, catalysts - or create, import and estimate your own.</li>
           <li><a href="#/materials">Add crudes, feedstocks, components or pseudo-components</a> — enter assay data,
             distillation curves and properties with their units, quality and uncertainty.</li>
           <li><a href="#/distillation">Characterise assays and create cuts</a> — yields, cut properties, curve conversions.</li>

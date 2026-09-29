@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { catalogApi } from "../api/catalog";
 import { api } from "../api/client";
+import { CatalogPicker } from "../components/CatalogPicker";
 import type { CurveEntry, MaterialDoc, MaterialSummary, PropertyEntry, Quality } from "../api/types";
 import { LineChart } from "../components/charts";
 import { Card, Collapsible, EmptyState, Field, IssueList, QualityTag, StatusBadge } from "../components/ui";
@@ -10,12 +12,13 @@ import { useApp } from "../state/AppContext";
 import { fetchMaterial, useMaterials } from "../state/useProject";
 
 export const CATEGORIES = ["pure_component", "pseudo_component", "mixture", "crude_oil", "condensate", "refinery_stream",
-  "intermediate", "product_cut", "blendstock", "product", "blend", "gas", "additive", "water", "solid", "utility"];
+  "intermediate", "product_cut", "blendstock", "product", "blend", "gas", "additive", "chemical", "catalyst", "water",
+  "solid", "utility"];
 export const PHASES = ["liquid", "gas", "solid", "multiphase", "unknown"];
 export const ROLES = ["unspecified", "feed", "product", "intermediate", "recycle", "blend_component", "stored", "fuel",
   "flare", "loss", "utility", "effluent"];
 const QUALITIES: Quality[] = ["measured", "reference", "calculated", "correlated", "simulated", "estimated", "assumed"];
-const CURVE_TYPES = ["TBP", "D2892", "D5236", "D86", "D1160", "D2887", "D7169"];
+const CURVE_TYPES = ["TBP", "D2892", "D5236", "D5177", "D86", "D1160", "D2887", "D7169"];
 
 function blankMaterial(): MaterialDoc {
   return { id: "new_material", name: "New material", category: "blendstock", phase: "liquid", stream_role: "unspecified",
@@ -81,6 +84,29 @@ export default function Materials() {
     }
   };
 
+  const addFromCatalog = async (id: string, name: string) => {
+    if (!project) return;
+    try {
+      await catalogApi.addToProject(project.id, [id]);
+      notify(`Added “${name}” from the catalog`, "success");
+      await reload();
+      await open(id);
+    } catch (e) {
+      handleError(e);
+    }
+  };
+  const publish = async () => {
+    if (!project || !current || isNew) return;
+    const cid = window.prompt("Catalog id for the published material:", current.id);
+    if (!cid) return;
+    try {
+      const e = await catalogApi.publish(project.id, current.id, { catalog_id: cid });
+      notify(`Published “${e.name}” to the material catalog`, "success");
+    } catch (e) {
+      handleError(e);
+    }
+  };
+
   const filtered = materials.filter((m) => !query || `${m.key} ${m.name} ${m.category}`.toLowerCase()
     .includes(query.toLowerCase()));
 
@@ -96,7 +122,9 @@ export default function Materials() {
             <input ref={fileRef} type="file" accept=".csv,.xlsx,.json" hidden
               onChange={(e) => e.target.files?.[0] && importFile(e.target.files[0])} />
           </>}>
-          <input type="search" placeholder="Search…" value={query} onChange={(e) => setQuery(e.target.value)}
+          <CatalogPicker label="copy a catalog material into the project" placeholder="Add from the material catalog…"
+            exclude={materials.map((m) => m.key)} onPick={(e) => addFromCatalog(e.id, e.name)} />
+          <input type="search" placeholder="Search project materials…" value={query} onChange={(e) => setQuery(e.target.value)}
             aria-label="search materials" />
           <ul className="list">
             {filtered.map((m) => (
@@ -111,7 +139,7 @@ export default function Materials() {
         </Card>
         {current ? (
           <MaterialEditor doc={current} onChange={setCurrent} onSave={save} onDelete={remove} isNew={isNew}
-            versions={versions} />
+            versions={versions} onPublish={publish} />
         ) : <Card><EmptyState title="Select a material">or create a new one.</EmptyState></Card>}
       </div>
     </div>
@@ -129,15 +157,17 @@ function MaterialListItem({ m, active, onOpen }: { m: MaterialSummary; active: b
   );
 }
 
-function MaterialEditor({ doc, onChange, onSave, onDelete, isNew, versions }: {
+function MaterialEditor({ doc, onChange, onSave, onDelete, isNew, versions, onPublish }: {
   doc: MaterialDoc; onChange: (d: MaterialDoc) => void; onSave: () => void; onDelete: () => void; isNew: boolean;
-  versions: { version: number; note: string; actor: string; created_at: string }[];
+  versions: { version: number; note: string; actor: string; created_at: string }[]; onPublish: () => void;
 }) {
   const set = <K extends keyof MaterialDoc>(k: K, v: MaterialDoc[K]) => onChange({ ...doc, [k]: v });
   return (
     <Card title={isNew ? "New material" : doc.name} actions={
       <>
         <button type="button" onClick={onSave}>{t("common.save")}</button>
+        {!isNew && <button type="button" className="secondary" onClick={onPublish}
+          title="make this material reusable in every project">Publish to catalog</button>}
         {!isNew && <button type="button" className="danger" onClick={onDelete}>{t("common.delete")}</button>}
       </>}>
       <div className="form-grid">

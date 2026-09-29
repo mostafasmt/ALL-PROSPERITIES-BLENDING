@@ -14,7 +14,7 @@ RULES = RuleRegistry()
 INDEX_RULES = [r for r in RULES.all() if r.kind == RuleKind.INDEX]
 SAMPLE_VALUES = {"molar_mass": 150.0, "refutas": 12.0, "chevron_viscosity": 12.0, "arrhenius_mole": 3.0,
                  "chevron_rvp": 55.0, "wickey_chittenden": 330.0, "hu_burns_flash": 330.0, "hu_burns_pour": 260.0,
-                 "hu_burns_cloud": 265.0, "lorentz_lorenz": 1.45, "le_chatelier": 5.0}
+                 "hu_burns_cloud": 265.0, "lorentz_lorenz": 1.45, "le_chatelier": 5.0, "log_mass": 70.0}
 
 
 @pytest.mark.parametrize("rule", INDEX_RULES, ids=lambda r: r.id)

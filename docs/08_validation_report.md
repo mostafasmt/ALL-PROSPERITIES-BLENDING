@@ -1,6 +1,6 @@
 # 08 - Validation report
 
-_Generated 2026-09-29 21:22 UTC by `backend/scripts/validation_report.py` with engine 0.1.0, Python 3.11.15. Regenerate after any engine change; every number below is computed, none is typed in._
+_Generated 2026-09-29 23:20 UTC by `backend/scripts/validation_report.py` with engine 0.1.0, Python 3.11.15. Regenerate after any engine change; every number below is computed, none is typed in._
 
 ## Summary
 
@@ -123,44 +123,53 @@ The sample network has 19 streams and 7 degrees of redundancy. Reconciled values
 
 | Suite | Result |
 |---|---|
-| Backend (pytest: unit, property-based, golden, benchmark, integration, API) | 400 passed, 0 failed |
-| Backend branch coverage (engine + server) | 97 % |
+| Backend (pytest: unit, property-based, golden, benchmark, integration, API) | 439 passed, 0 failed |
+| Backend branch coverage (engine + server) | 94 % |
 | Safety / input validation module (`apb.core.validation`) | 100 % |
-| Frontend (vitest) | 50 passed |
+| Frontend (vitest) | 70 passed |
 
 <details><summary>Engine coverage by module</summary>
 
 ```
 src/apb/__init__.py                              2      0      0      0   100%
 src/apb/blending/__init__.py                     0      0      0      0   100%
-src/apb/blending/basis.py                      181      7     74      4    96%   106-113, 177, 216, 250->265
-src/apb/blending/engine.py                     629     20    242     12    96%   234-235, 330->334, 397->402, 464-465, 480-481, 524->522, 559-560, 588->590, 693-694, 701, 723, 732, 742-746, 786, 796-797, 869->866
+src/apb/blending/basis.py                      184      6     76      3    97%   106-113, 177, 257->272
+src/apb/blending/engine.py                     675     28    270     15    95%   235-236, 331->335, 404->409, 471-472, 487-488, 531->529, 566-567, 595->597, 652-658, 720-721, 728, 750, 759, 769-773, 813, 823-824, 896->893, 928->933, 930
 src/apb/blending/optimizer.py                  191      3     60      3    98%   103, 245, 256
 src/apb/blending/rules.py                      114      0     28      0   100%
 src/apb/blending/specs.py                      116      0     34      0   100%
+src/apb/catalog/__init__.py                      4      0      0      0   100%
+src/apb/catalog/completeness.py                 98      6     42      7    91%   129, 142, 146, 148, 150, 167, 195->194
+src/apb/catalog/compounds.py                   392     66    154     40    77%   169, 190-192, 218, 221, 225, 229-235, 243-244, 249-250, 251->245, 260-261, 268-269, 270->265, 272, 294-298, 299->301, 306, 315, 377-380, 385, 387, 393, 396, 419->422, 422->425, 425->428, 429->432, 433->436, 441->444, 454->459, 467->471, 473-474, 477, 482, 488, 497-498, 502-503, 513, 520-523, 529, 532-533, 535, 564-575, 582->578, 591, 593->596, 603-606, 608->exit, 637
+src/apb/catalog/entry.py                        76      4     22      4    92%   34, 81-82, 96->95, 100->99, 105
+src/apb/catalog/pseudo.py                       53      2     16      3    93%   43, 55, 78->85
+src/apb/catalog/registry.py                    204     16     68     11    90%   63, 76-77, 97, 120, 129-130, 140, 142->exit, 153, 171->159, 180->193, 217-220, 227, 235, 277
+src/apb/catalog/taxonomy.py                     41      5      6      1    83%   31, 39-42
 src/apb/core/__init__.py                         0      0      0      0   100%
 src/apb/core/errors.py                          52      0      4      0   100%
 src/apb/core/numerics.py                        42      0     14      0   100%
 src/apb/core/provenance.py                     143      3     30      4    96%   63, 120->122, 209, 211
-src/apb/core/units.py                          358     15     80      8    95%   87, 91, 111, 113, 116, 334-336, 361, 411, 423, 486-487, 565, 569
+src/apb/core/units.py                          359     15     80      8    95%   87, 91, 111, 113, 116, 335-337, 362, 412, 424, 487-488, 568, 572
 src/apb/core/validation.py                     155      0     90      0   100%
 src/apb/correlations/__init__.py                 0      0      0      0   100%
 src/apb/correlations/petroleum.py              190      1     46      2    99%   183, 377->383
+src/apb/correlations/registry.py               292     44    114     20    82%   85, 91-95, 102, 109-110, 138, 142, 148, 167, 188-201, 219-220, 227->231, 231->235, 240-241, 255-263, 272-274, 284-288, 298->302, 304->308, 331->340, 353-354, 403->420, 408-409, 413, 438, 440
 src/apb/data/__init__.py                         0      0      0      0   100%
 src/apb/distillation/__init__.py                 0      0      0      0   100%
 src/apb/distillation/blending.py                69      1     28      1    98%   64
 src/apb/distillation/characterization.py       130      5     34      5    94%   51, 72, 104->103, 129, 142, 147, 150->161
-src/apb/distillation/conversions.py            119      0     62      0   100%
-src/apb/distillation/curves.py                 196      1     58      1    99%   271
+src/apb/distillation/conversions.py            122      2     64      1    98%   193-197
+src/apb/distillation/curves.py                 198      1     58      1    99%   278
 src/apb/distillation/cuts.py                   223      3     66     10    96%   97, 153, 249->254, 254->302, 261->268, 268->272, 289->302, 294->298, 304->303, 363
 src/apb/io/__init__.py                           0      0      0      0   100%
-src/apb/io/serialization.py                     67      2     20      1    97%   76, 136
-src/apb/io/tables.py                           155      9     68      6    93%   45, 53, 60, 69-70, 74, 76, 130-131
+src/apb/io/serialization.py                     96      6     34      3    93%   81, 118, 121-122, 124, 171
+src/apb/io/tables.py                           175     11     78      7    93%   45, 53, 60, 69-70, 74, 76, 146-147, 158-159
 src/apb/models/__init__.py                       2      0      0      0   100%
-src/apb/models/material.py                     201     11     56      6    93%   172, 177, 179, 187, 234, 242, 292, 301-305
+src/apb/models/material.py                     203     10     56      5    93%   174, 179, 181, 189, 236, 244, 303-307
+src/apb/plugins.py                             113     13     18      2    82%   66-69, 89, 101-103, 110, 114-116, 141
 src/apb/properties/__init__.py                   3      0      0      0   100%
-src/apb/properties/catalog.py                   48      0      0      0   100%
-src/apb/properties/registry.py                 131      0     22      0   100%
+src/apb/properties/catalog.py                   54      0      0      0   100%
+src/apb/properties/registry.py                 135      1     24      1    99%   195
 src/apb/reactions/__init__.py                    0      0      0      0   100%
 src/apb/reactions/formula.py                   107      3     52      3    96%   62, 137, 149
 src/apb/reactions/hds.py                       122      0     28      0   100%

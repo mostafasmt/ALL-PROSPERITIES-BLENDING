@@ -152,6 +152,7 @@ _reg("m", 1.0, L_)
 _reg("km", 1e3, L_)
 _reg("cm", 1e-2, L_)
 _reg("mm", 1e-3, L_)
+_reg("dmm", 1e-4, L_)  # decimillimetre (0.1 mm): bitumen penetration
 _reg(("um", "µm"), 1e-6, L_)
 _reg("in", _IN, L_)
 _reg("ft", _FT, L_)
@@ -531,10 +532,12 @@ DIMENSIONS: dict[str, DimensionInfo] = {
         DimensionInfo("molar_flow", "kmol/h", ("kmol/h", "mol/s", "Nm3/h", "Sm3/h", "MMSCFD", "lbmol/h")),
         DimensionInfo("energy", "MJ", ("MJ", "kJ", "GJ", "kWh", "MMBtu", "Gcal")),
         DimensionInfo("power", "kW", ("kW", "MW", "W", "MMBtu/h", "Gcal/h", "kcal/h")),
-        DimensionInfo("length", "mm", ("mm", "m", "cm", "in", "ft")),
+        DimensionInfo("length", "mm", ("mm", "m", "cm", "in", "ft", "dmm")),
         DimensionInfo("time", "h", ("h", "s", "min", "d")),
         DimensionInfo("reciprocal_time", "1/h", ("1/h", "1/s", "1/d")),
         DimensionInfo("molar_volume", "cm3/mol", ("cm3/mol", "m3/kmol", "L/mol")),
+        DimensionInfo("specific_surface_area", "m2/g", ("m2/g", "m2/kg")),
+        DimensionInfo("specific_volume", "mL/g", ("mL/g", "cm3/g", "m3/kg")),
     ]
 }
 

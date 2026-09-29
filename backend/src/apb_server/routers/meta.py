@@ -10,7 +10,6 @@ from apb import ENGINE_VERSION
 from apb.blending.specs import BUILTIN_SPECS
 from apb.core.units import DIMENSIONS, convert, convert_difference, parse_unit
 from apb.distillation.cuts import CUT_PRESETS
-from apb.reactions.library import LIBRARY
 from apb.samples import raw_samples
 from apb_server.deps import AppState, state
 from apb_server.schemas import ConvertUnitRequest
@@ -27,7 +26,8 @@ def health() -> dict[str, str]:
 def meta(st: AppState = Depends(state)) -> dict[str, Any]:
     return {"engine_version": ENGINE_VERSION, "properties": len(st.registry), "rules": len(st.engine.rules.all()),
             "components": len(st.components.all()), "specifications": len(BUILTIN_SPECS),
-            "reactions": len(LIBRARY)}
+            "reactions": len(st.env.reactions), "catalog_materials": len(st.env.catalog),
+            "estimators": len(st.env.correlations.all()), "plugins": st.env.plugins}
 
 
 @router.get("/properties")
@@ -80,9 +80,9 @@ def component(component_id: str, st: AppState = Depends(state)) -> dict[str, Any
 
 
 @router.get("/reactions/library")
-def reaction_library() -> list[dict[str, str]]:
+def reaction_library(st: AppState = Depends(state)) -> list[dict[str, str]]:
     return [{"id": r.id, "name": r.name, "category": r.category, "equation": r.equation, "notes": r.notes}
-            for r in LIBRARY]
+            for r in st.env.reactions]
 
 
 @router.get("/cut-presets")

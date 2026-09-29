@@ -87,6 +87,23 @@ def _num(v: Any, what: str) -> float:
         raise ValidationError(f"{what}: '{v}' is not a number") from None
 
 
+_COMPOSITION_BASES = {"wt%": "mass", "mass%": "mass", "vol%": "volume", "mol%": "mole", "mole%": "mole"}
+
+
+def _composition_row(doc: dict[str, Any], r: dict[str, Any], i: int) -> None:
+    unit = (_clean(r.get("unit")) or "").lower()
+    basis = _COMPOSITION_BASES.get(unit)
+    if basis is None:
+        raise ValidationError(f"row {i}: composition amount unit must be wt%, vol% or mol% (got '{unit or '-'}')",
+                              code="IMPORT.COMPOSITION_UNIT")
+    if doc.get("composition_basis", basis) != basis:
+        raise ValidationError(f"row {i}: composition of '{doc['id']}' mixes {doc['composition_basis']} and {basis} "
+                              "bases; give every component on one basis", code="IMPORT.COMPOSITION_BASIS")
+    doc["composition_basis"] = basis
+    doc.setdefault("composition", []).append({"component": _clean(r.get("component")),
+                                              "amount": _num(r["value"], f"row {i}")})
+
+
 def materials_from_rows(rows: list[dict[str, Any]], registry: PropertyRegistry,
                         distillation_rows: list[dict[str, Any]] | None = None
                         ) -> tuple[list[Material], list[Issue]]:
@@ -106,17 +123,28 @@ def materials_from_rows(rows: list[dict[str, Any]], registry: PropertyRegistry,
                                         "phase": _clean(r.get("phase")) or "liquid", "properties": []})
             if r.get("value") in (None, ""):
                 continue
+            if _clean(r.get("component")):  # composition row: component + amount on a wt%/vol%/mol% basis
+                _composition_row(doc, r, i)
+                continue
             entry: dict[str, Any] = {"property": _clean(r.get("property")), "value": _num(r["value"], f"row {i}"),
                                      "unit": _clean(r.get("unit")) or None,
                                      "quality": _clean(r.get("quality")) or "measured",
-                                     "source": {"kind": "import", "reference": _clean(r.get("source")) or None,
+                                     "source": {"kind": _clean(r.get("source_kind")) or "import",
+                                                "reference": _clean(r.get("source")) or None,
                                                 "detail": f"row {i}"},
                                      "method": _clean(r.get("method")) or None}
+            if _clean(r.get("confidence")):
+                entry["confidence"] = _clean(r.get("confidence")).lower()
             if r.get("uncertainty") not in (None, ""):
                 entry["uncertainty"] = _num(r["uncertainty"], f"row {i} uncertainty")
+                entry["uncertainty_unit"] = _clean(r.get("uncertainty_unit")) or None
+                entry["uncertainty_basis"] = _clean(r.get("uncertainty_basis")) or None
             if r.get("temperature") not in (None, ""):
                 entry["temperature"] = _num(r["temperature"], f"row {i} temperature")
                 entry["temperature_unit"] = _clean(r.get("temperature_unit")) or "degC"
+            if r.get("pressure") not in (None, ""):
+                entry["pressure"] = _num(r["pressure"], f"row {i} pressure")
+                entry["pressure_unit"] = _clean(r.get("pressure_unit")) or "kPa"
             doc["properties"].append(entry)
     else:
         if "material_id" not in cols:

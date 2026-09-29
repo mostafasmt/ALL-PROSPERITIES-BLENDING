@@ -50,7 +50,7 @@ class PropertyIn(Lenient):
 
 
 class CurveIn(Lenient):
-    type: Literal["TBP", "D2892", "D5236", "D86", "D1160", "D2887", "D7169"]
+    type: Literal["TBP", "D2892", "D5236", "D5177", "D86", "D1160", "D2887", "D7169"]
     basis: Literal["volume", "mass"] | None = None
     unit: str = Field("degC", max_length=16)
     points: list[tuple[float, float]] = Field(min_length=2, max_length=500)
@@ -73,6 +73,11 @@ class PropertyCurveIn(Lenient):
     source: SourceIn | None = None
 
 
+class CompositionItemIn(Lenient):
+    component: str = Field(min_length=1, max_length=128)
+    amount: float = Field(ge=0, allow_inf_nan=False)
+
+
 class MaterialIn(Lenient):
     id: str = Id
     name: str = Name
@@ -86,6 +91,8 @@ class MaterialIn(Lenient):
     properties: list[PropertyIn] = Field(default_factory=list, max_length=2000)
     distillation: list[CurveIn] = Field(default_factory=list, max_length=20)
     property_curves: list[PropertyCurveIn] = Field(default_factory=list, max_length=100)
+    composition: list[CompositionItemIn] = Field(default_factory=list, max_length=200)
+    composition_basis: Literal["mass", "volume", "mole"] = "mole"
 
 
 # ------------------------------------------------------------------------------ blending
@@ -108,6 +115,7 @@ class BlendOptionsIn(Strict):
 
 class BlendComponentIn(Strict):
     material_id: str | None = Field(None, max_length=128)
+    catalog_id: str | None = Field(None, max_length=128)
     material: MaterialIn | None = None
     recipe: BlendRecipeIn | None = None
     amount: float = Field(ge=0, allow_inf_nan=False)
@@ -115,9 +123,9 @@ class BlendComponentIn(Strict):
 
     @model_validator(mode="after")
     def exactly_one_source(self) -> BlendComponentIn:
-        n = sum(x is not None for x in (self.material_id, self.material, self.recipe))
+        n = sum(x is not None for x in (self.material_id, self.catalog_id, self.material, self.recipe))
         if n != 1:
-            raise ValueError("give exactly one of material_id, material or recipe")
+            raise ValueError("give exactly one of material_id, catalog_id, material or recipe")
         return self
 
 
@@ -155,6 +163,7 @@ class BlendRequest(Strict):
 
 class OptComponentIn(Strict):
     material_id: str | None = Field(None, max_length=128)
+    catalog_id: str | None = Field(None, max_length=128)
     material: MaterialIn | None = None
     cost: float = Field(0.0, allow_inf_nan=False)
     min_amount: float = Field(0.0, ge=0)
@@ -195,6 +204,7 @@ class CutIn(Strict):
 class CutsRequest(Strict):
     project_id: str | None = Field(None, max_length=32)
     material_id: str | None = Field(None, max_length=128)
+    catalog_id: str | None = Field(None, max_length=128)
     material: MaterialIn | None = None
     cuts: list[CutIn] | None = Field(None, max_length=40)
     preset: Literal["atmospheric", "full_range"] | None = "full_range"
@@ -367,6 +377,72 @@ class ExportRequest(Strict):
     format: Literal["xlsx", "csv"] = "xlsx"
     filename: str = Field("apb-export", max_length=100, pattern=r"^[A-Za-z0-9_.\-]+$")
     sheets: dict[str, ExportSheet] = Field(min_length=1, max_length=20)
+
+
+# ------------------------------------------------------------------------------ material catalog
+class CatalogMaterialIn(MaterialIn):
+    """A material document plus catalog metadata (see apb.catalog.entry)."""
+
+    product_type: str | None = Field(None, max_length=64)
+    family: str | None = Field(None, max_length=64)
+    refinery_sections: list[str] = Field(default_factory=list, max_length=30)
+    cas: str | None = Field(None, max_length=16)
+    formula: str | None = Field(None, max_length=64)
+    synonyms: list[str] = Field(default_factory=list, max_length=50)
+    template: bool = False
+    notes: str = Field("", max_length=4000)
+    references: list[str] = Field(default_factory=list, max_length=50)
+    compute_from_composition: bool = True
+
+
+class DuplicateIn(Strict):
+    id: str | None = Field(None, min_length=1, max_length=128, pattern=r"^[A-Za-z0-9_.:\-]+$")
+    name: str | None = Field(None, min_length=1, max_length=256)
+
+
+class EstimateIn(Strict):
+    apply: bool = False
+    targets: list[str] | None = Field(None, max_length=100)
+
+
+class CompletenessIn(Strict):
+    material: CatalogMaterialIn
+    product_type: str | None = Field(None, max_length=64)
+
+
+class CompoundAddIn(Strict):
+    identifier: str = Field(min_length=2, max_length=128)
+    liquefied: bool = False
+    id: str | None = Field(None, min_length=1, max_length=128, pattern=r"^[A-Za-z0-9_.:\-]+$")
+    name: str | None = Field(None, min_length=1, max_length=256)
+
+
+class PseudoIn(Strict):
+    project_id: str | None = Field(None, max_length=32)
+    material_id: str | None = Field(None, max_length=128)
+    catalog_id: str | None = Field(None, max_length=128)
+    material: MaterialIn | None = None
+    n: int = Field(8, ge=2, le=50)
+    cut_points_c: list[float] | None = Field(None, max_length=49)
+    save: bool = False
+    prefix: str | None = Field(None, min_length=1, max_length=100, pattern=r"^[A-Za-z0-9_.:\-]+$")
+
+
+class FromCatalogIn(Strict):
+    catalog_ids: list[str] = Field(min_length=1, max_length=100)
+    replace: bool = False
+
+
+class PreflightIn(Strict):
+    project_id: str | None = Field(None, max_length=32)
+    components: list[BlendComponentIn] = Field(min_length=1, max_length=100)
+    properties: list[str] | None = Field(None, max_length=300)
+    normalize: bool = False
+
+
+class PublishIn(Strict):
+    catalog_id: str | None = Field(None, min_length=1, max_length=128, pattern=r"^[A-Za-z0-9_.:\-]+$")
+    product_type: str | None = Field(None, max_length=64)
 
 
 BlendComponentIn.model_rebuild()

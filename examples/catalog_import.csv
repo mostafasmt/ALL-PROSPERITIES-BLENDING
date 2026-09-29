@@ -1,0 +1,11 @@
+material_id,material_name,category,phase,product_type,cas,synonyms,refinery_sections,property,component,value,unit,temperature,quality,confidence,uncertainty,source,method
+kero_t12,Kerosene tank 12,product,liquid,kerosene,,DPK;tank 12,storage;blending,density,,801.2,kg/m3,15,measured,high,0.3,LIMS 2025-4471,ASTM D4052
+kero_t12,,,,,,,,flash_point,,43,degC,,measured,high,1.0,LIMS 2025-4471,ASTM D56
+kero_t12,,,,,,,,freeze_point,,-51,degC,,measured,high,1.0,LIMS 2025-4471,ASTM D5972
+kero_t12,,,,,,,,sulfur,,120,mg/kg,,measured,medium,8,LIMS 2025-4471,ASTM D5453
+kero_t12,,,,,,,,kinematic_viscosity,,1.35,mm2/s,40,measured,high,0.02,LIMS 2025-4471,ASTM D445
+site_fuel_gas,Site fuel gas (monthly average),gas,gas,refinery_fuel_gas,,RFG,fuel_system,,methane,55,mol%,,,,,,
+site_fuel_gas,,,,,,,,,hydrogen,25,mol%,,,,,,
+site_fuel_gas,,,,,,,,,ethane,12,mol%,,,,,,
+site_fuel_gas,,,,,,,,,propane,6,mol%,,,,,,
+site_fuel_gas,,,,,,,,,hydrogen_sulfide,2,mol%,,,,,,

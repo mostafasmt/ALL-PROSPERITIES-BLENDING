@@ -213,8 +213,15 @@ def compute_fractions(materials: list[Material], props: list[PropertySet], amoun
     gas = [m.phase == Phase.GAS for m in materials]
     all_gas = all(gas)
     if any(gas) and not all_gas:
-        issues.append(warning("BLEND.MIXED_PHASE", "blend contains gas and liquid components: volume fractions "
-                                                   "use liquid volumes at 15 °C and are unavailable for gases"))
+        if cls == AmountClass.FRACTION and bases[0] == "volume":
+            gases = ", ".join(m.name for m, g in zip(materials, gas, strict=True) if g)
+            raise ValidationError(
+                f"vol% cannot combine gas components ({gases}) with liquids or solids: a gas volume and a liquid "
+                "volume are not on a common basis. Give the recipe in wt% / mol% (or mass / molar amounts).",
+                code="BLEND.PHASE_BASIS", gases=gases)
+        issues.append(warning("BLEND.MIXED_PHASE", "blend contains gas and condensed components: volume fractions "
+                                                   "are unavailable and phase-specific properties (viscosity, "
+                                                   "flash point, density, ...) are reported as not applicable"))
 
     def missing(values: list[float | None]) -> list[str]:
         return [materials[i].name for i, v in enumerate(values) if v is None or v <= 0]

@@ -20,6 +20,7 @@ from sqlalchemy import (
     DateTime,
     Float,
     ForeignKey,
+    Index,
     Integer,
     String,
     Text,
@@ -123,6 +124,54 @@ class AuditEvent(Base):
     project_id: Mapped[str | None] = mapped_column(String(32), index=True, nullable=True)
     details: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)
     deleted: Mapped[bool] = mapped_column(Boolean, default=False)
+
+
+class CatalogMaterialRow(Base):
+    """Global material catalog (not project-scoped): built-in, plugin, sample and user entries."""
+
+    __tablename__ = "catalog_materials"
+    id: Mapped[str] = mapped_column(String(128), primary_key=True)
+    name: Mapped[str] = mapped_column(String(256), index=True)
+    category: Mapped[str] = mapped_column(String(32), index=True)
+    phase: Mapped[str] = mapped_column(String(16), index=True)
+    product_type: Mapped[str | None] = mapped_column(String(64), index=True, nullable=True)
+    family: Mapped[str | None] = mapped_column(String(64), index=True, nullable=True)
+    origin: Mapped[str] = mapped_column(String(16), index=True)
+    pack: Mapped[str] = mapped_column(String(128), default="")
+    cas: Mapped[str | None] = mapped_column(String(16), index=True, nullable=True)
+    formula: Mapped[str | None] = mapped_column(String(64), index=True, nullable=True)
+    template: Mapped[bool] = mapped_column(Boolean, default=False)
+    read_only: Mapped[bool] = mapped_column(Boolean, default=False)
+    tags: Mapped[list[Any]] = mapped_column(JSON, default=list)
+    sections: Mapped[list[Any]] = mapped_column(JSON, default=list)
+    search_text: Mapped[str] = mapped_column(Text, default="")
+    data: Mapped[dict[str, Any]] = mapped_column(JSON)
+    completeness: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)
+    completeness_score: Mapped[float] = mapped_column(Float, default=0.0, index=True)
+    ready: Mapped[bool] = mapped_column(Boolean, default=False, index=True)
+    property_count: Mapped[int] = mapped_column(Integer, default=0)
+    content_hash: Mapped[str] = mapped_column(String(64), default="")
+    version: Mapped[int] = mapped_column(Integer, default=1)
+    created_by: Mapped[str] = mapped_column(String(128), default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)
+    values: Mapped[list[CatalogPropertyIndex]] = relationship(back_populates="material",
+                                                               cascade="all, delete-orphan")
+
+
+class CatalogPropertyIndex(Base):
+    """One row per property value of a catalog entry (canonical units) for property-range search."""
+
+    __tablename__ = "catalog_property_index"
+    __table_args__ = (Index("ix_catalog_prop_value", "property_id", "value"),)
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    material_id: Mapped[str] = mapped_column(ForeignKey("catalog_materials.id", ondelete="CASCADE"), index=True)
+    property_id: Mapped[str] = mapped_column(String(64))
+    value: Mapped[float] = mapped_column(Float)
+    temperature: Mapped[float | None] = mapped_column(Float, nullable=True)
+    quality: Mapped[str] = mapped_column(String(16))
+    confidence: Mapped[str] = mapped_column(String(12))
+    material: Mapped[CatalogMaterialRow] = relationship(back_populates="values")
 
 
 class Database:

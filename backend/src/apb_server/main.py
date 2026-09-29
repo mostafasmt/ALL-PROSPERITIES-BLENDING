@@ -20,14 +20,15 @@ from fastapi.staticfiles import StaticFiles
 from sqlalchemy import func, select
 
 from apb import ENGINE_VERSION
-from apb.blending.engine import BlendEngine
 from apb.core.errors import APBError, NotFoundError
-from apb.properties import default_registry
+from apb.plugins import build_environment
 from apb.thermo.components import default_db
+from apb_server import migrate
 from apb_server.db import Database, Project
 from apb_server.deps import AppState
 from apb_server.logging_config import configure_logging, request_id
-from apb_server.routers import calc, export, history, meta, projects
+from apb_server.routers import calc, catalog, export, history, meta, projects
+from apb_server.services.catalog_service import CatalogService
 from apb_server.services.project_service import ProjectService
 from apb_server.settings import Settings, get_settings
 
@@ -55,12 +56,15 @@ def _seed(state: AppState) -> None:
 def create_app(settings: Settings | None = None) -> FastAPI:
     settings = settings or get_settings()
     configure_logging(settings.log_level, settings.log_json)
-    registry = default_registry()
-    state = AppState(settings, Database(settings.database_url), registry, BlendEngine(registry), default_db())
+    env = build_environment()
+    state = AppState(settings, Database(settings.database_url), env, default_db())
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
-        state.db.create_all()
+        migrate.upgrade(state.db.engine)
+        with state.db.sessionmaker() as s:
+            stats = CatalogService(s, env, "system").sync()
+        log.info("catalog synchronised", extra={"catalog": stats, "plugins": len(env.plugins)})
         if settings.seed_demo_project:
             _seed(state)
         yield
@@ -118,7 +122,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         return JSONResponse({"error": {"code": "INTERNAL", "message": "internal server error",
                                        "request_id": request_id.get()}}, status_code=500)
 
-    for r in (meta.router, projects.router, calc.router, history.router, export.router):
+    for r in (meta.router, catalog.router, projects.router, calc.router, history.router, export.router):
         app.include_router(r, prefix=API)
 
     if settings.static_dir is not None and settings.static_dir.exists():

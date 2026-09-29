@@ -1,0 +1,18 @@
+{
+ "pack": {"id": "site_crudes_example", "name": "Example site crude pack", "version": "1",
+          "description": "Illustrative data pack: put files like this in a directory listed in APB_CATALOG_PATH."},
+ "defaults": {"quality": "measured", "confidence": "medium",
+              "source": {"kind": "lab", "reference": "Example assay report (illustrative, not measured)"}},
+ "materials": [
+  {"id": "example_crude_x", "name": "Crude X (example pack)", "category": "crude_oil", "phase": "liquid",
+   "product_type": "crude_oil", "refinery_sections": ["crude_unit", "desalting"], "synonyms": ["CX"],
+   "properties": [
+    {"property": "api_gravity", "value": 33.4, "unit": "-", "uncertainty": 0.2},
+    {"property": "sulfur", "value": 1.72, "unit": "wt%", "uncertainty": 0.03},
+    {"property": "kinematic_viscosity", "value": 9.8, "unit": "mm2/s", "temperature": 40},
+    {"property": "pour_point", "value": -18, "unit": "degC"},
+    {"property": "tan", "value": 0.21, "unit": "mgKOH/g"}],
+   "distillation": [{"type": "TBP", "basis": "volume", "unit": "degC",
+                     "points": [[0, 20], [10, 95], [30, 210], [50, 320], [70, 440], [90, 600]]}]}
+ ]
+}

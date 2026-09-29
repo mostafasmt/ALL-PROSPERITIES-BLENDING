@@ -8,7 +8,7 @@ from typing import Any
 from fastapi import APIRouter, Depends
 
 from apb.core.errors import ValidationError
-from apb_server.deps import AppState, calcs, projects, state
+from apb_server.deps import AppState, calcs, catalog, projects, state
 from apb_server.schemas import (
     BalanceEqRequest,
     BalanceRequest,
@@ -28,34 +28,51 @@ from apb_server.schemas import (
     StateIn,
 )
 from apb_server.services.calc_service import CalcService
+from apb_server.services.catalog_service import CatalogService
 from apb_server.services.handlers import canonical_spec, limit_to_canonical
 from apb_server.services.project_service import ProjectService
 
 router = APIRouter(prefix="/calc", tags=["calculations"])
 
 
-def _resolve_component(c: BlendComponentIn, pid: str | None, svc: ProjectService, depth: int = 0) -> dict[str, Any]:
-    out: dict[str, Any] = {"amount": c.amount, "unit": c.unit}
-    if c.recipe is not None:
-        out["recipe"] = _resolve_recipe(c.recipe, pid, svc, depth + 1)
-    elif c.material is not None:
-        out["material"] = c.material.model_dump()
-    else:
-        out["material"] = svc.resolve(pid, c.material_id)  # type: ignore[arg-type]
-    return out
+class Materials:
+    """Resolves a material reference - project material, catalog entry or inline document - to a document."""
+
+    def __init__(self, svc: ProjectService, cat: CatalogService, pid: str | None) -> None:
+        self.svc, self.cat, self.pid = svc, cat, pid
+
+    def doc(self, material_id: str | None, catalog_id: str | None, material: Any) -> dict[str, Any]:
+        if sum(x is not None for x in (material_id, catalog_id, material)) != 1:
+            raise ValidationError("give exactly one of material_id, catalog_id or material")
+        if material is not None:
+            return material.model_dump()
+        if catalog_id is not None:
+            return self.cat.material_doc(catalog_id)
+        return self.svc.resolve(self.pid, material_id)  # type: ignore[arg-type]
+
+    def component(self, c: BlendComponentIn, depth: int = 0) -> dict[str, Any]:
+        out: dict[str, Any] = {"amount": c.amount, "unit": c.unit}
+        if c.recipe is not None:
+            out["recipe"] = self.recipe(c.recipe, depth + 1)
+        else:
+            out["material"] = self.doc(c.material_id, c.catalog_id, c.material)
+        return out
+
+    def recipe(self, r: BlendRecipeIn, depth: int = 0) -> dict[str, Any]:
+        if depth > 10:
+            raise ValidationError("blend nesting deeper than 10 levels", code="BLEND.DEPTH")
+        return {"id": r.id, "name": r.name, "category": r.category,
+                "components": [self.component(c, depth) for c in r.components]}
 
 
-def _resolve_recipe(r: BlendRecipeIn, pid: str | None, svc: ProjectService, depth: int = 0) -> dict[str, Any]:
-    if depth > 10:
-        raise ValidationError("blend nesting deeper than 10 levels", code="BLEND.DEPTH")
-    return {"id": r.id, "name": r.name, "category": r.category,
-            "components": [_resolve_component(c, pid, svc, depth) for c in r.components]}
+def _resolve_recipe(r: BlendRecipeIn, pid: str | None, svc: ProjectService, cat: CatalogService) -> dict[str, Any]:
+    return Materials(svc, cat, pid).recipe(r)
 
 
 @router.post("/blend")
 def blend(req: BlendRequest, calc: CalcService = Depends(calcs), svc: ProjectService = Depends(projects),
-          st: AppState = Depends(state)) -> dict[str, Any]:
-    payload = {"recipe": _resolve_recipe(req.recipe, req.project_id, svc), "options": req.options.model_dump(),
+          cat: CatalogService = Depends(catalog), st: AppState = Depends(state)) -> dict[str, Any]:
+    payload = {"recipe": _resolve_recipe(req.recipe, req.project_id, svc, cat), "options": req.options.model_dump(),
                "spec": canonical_spec(req.spec_id, req.spec.model_dump() if req.spec else None, st.registry)}
     out = calc.run("blend", payload, req.project_id)
     if req.save_as_material:
@@ -71,12 +88,11 @@ def blend(req: BlendRequest, calc: CalcService = Depends(calcs), svc: ProjectSer
 
 @router.post("/optimize")
 def optimize(req: OptimizeRequest, calc: CalcService = Depends(calcs), svc: ProjectService = Depends(projects),
-             st: AppState = Depends(state)) -> dict[str, Any]:
+             cat: CatalogService = Depends(catalog), st: AppState = Depends(state)) -> dict[str, Any]:
     comps = []
+    res = Materials(svc, cat, req.project_id)
     for c in req.components:
-        if (c.material is None) == (c.material_id is None):
-            raise ValidationError("each component needs exactly one of material_id or material")
-        mat = c.material.model_dump() if c.material else svc.resolve(req.project_id, c.material_id)  # type: ignore
+        mat = res.doc(c.material_id, c.catalog_id, c.material)
         comps.append({"material": mat, "cost": c.cost, "min_amount": c.min_amount, "max_amount": c.max_amount})
     limits = [limit_to_canonical(lim.model_dump(), st.registry) for lim in req.constraints]
     if req.spec_id:
@@ -99,11 +115,9 @@ def interpolate(req: InterpolateRequest, calc: CalcService = Depends(calcs)) -> 
 
 
 @router.post("/distillation/cuts")
-def cuts(req: CutsRequest, calc: CalcService = Depends(calcs),
-         svc: ProjectService = Depends(projects)) -> dict[str, Any]:
-    if (req.material is None) == (req.material_id is None):
-        raise ValidationError("give exactly one of material_id or material")
-    mat = req.material.model_dump() if req.material else svc.resolve(req.project_id, req.material_id)  # type: ignore
+def cuts(req: CutsRequest, calc: CalcService = Depends(calcs), svc: ProjectService = Depends(projects),
+         cat: CatalogService = Depends(catalog)) -> dict[str, Any]:
+    mat = Materials(svc, cat, req.project_id).doc(req.material_id, req.catalog_id, req.material)
     payload = {"material": mat, "cuts": None if req.cuts is None else [c.model_dump() for c in req.cuts],
                "preset": req.preset, "step_k": req.step_k, "d86_method": req.d86_method}
     return calc.run("cuts", payload, req.project_id)

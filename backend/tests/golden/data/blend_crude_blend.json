@@ -1,0 +1,130 @@
+{
+ "api_gravity": {
+  "confidence": "low",
+  "high": null,
+  "low": null,
+  "rule": "derived",
+  "status": "calculated",
+  "value": 31.21575985
+ },
+ "asphaltenes": {
+  "confidence": "low",
+  "high": null,
+  "low": null,
+  "rule": "linear_mass",
+  "status": "calculated",
+  "value": 3.42875958
+ },
+ "density@288.15K": {
+  "confidence": "low",
+  "high": null,
+  "low": null,
+  "rule": "linear_volume",
+  "status": "calculated",
+  "value": 869.15239392
+ },
+ "dynamic_viscosity@313.15K": {
+  "confidence": "low",
+  "high": null,
+  "low": null,
+  "rule": "derived",
+  "status": "calculated",
+  "value": 11.67844835
+ },
+ "insolubility_number": {
+  "confidence": "unreliable",
+  "high": null,
+  "low": null,
+  "rule": "not_blendable",
+  "status": "not_blendable",
+  "value": null
+ },
+ "kinematic_viscosity@313.15K": {
+  "confidence": "low",
+  "high": null,
+  "low": null,
+  "rule": "refutas",
+  "status": "calculated",
+  "value": 13.7148205
+ },
+ "nickel": {
+  "confidence": "low",
+  "high": null,
+  "low": null,
+  "rule": "linear_mass",
+  "status": "calculated",
+  "value": 20.80772618
+ },
+ "pour_point": {
+  "confidence": "low",
+  "high": null,
+  "low": null,
+  "rule": "hu_burns_pour",
+  "status": "calculated",
+  "value": 262.68595447
+ },
+ "salt_content": {
+  "confidence": "low",
+  "high": null,
+  "low": null,
+  "rule": "linear_volume",
+  "status": "calculated",
+  "value": 45.64816279
+ },
+ "solubility_blending_number": {
+  "confidence": "low",
+  "high": null,
+  "low": null,
+  "rule": "linear_volume",
+  "status": "calculated",
+  "value": 74.0
+ },
+ "specific_gravity": {
+  "confidence": "low",
+  "high": null,
+  "low": null,
+  "rule": "linear_volume",
+  "status": "calculated",
+  "value": 0.8696146
+ },
+ "sulfur": {
+  "confidence": "low",
+  "high": null,
+  "low": null,
+  "rule": "linear_mass",
+  "status": "calculated",
+  "value": 1.53118338
+ },
+ "tan": {
+  "confidence": "low",
+  "high": null,
+  "low": null,
+  "rule": "linear_mass",
+  "status": "calculated",
+  "value": 0.1847987
+ },
+ "vanadium": {
+  "confidence": "low",
+  "high": null,
+  "low": null,
+  "rule": "linear_mass",
+  "status": "calculated",
+  "value": 66.47905468
+ },
+ "water_content": {
+  "confidence": "low",
+  "high": null,
+  "low": null,
+  "rule": "linear_composition",
+  "status": "calculated",
+  "value": 0.18
+ },
+ "watson_k": {
+  "confidence": "medium",
+  "high": null,
+  "low": null,
+  "rule": "derived",
+  "status": "calculated",
+  "value": 11.5728103
+ }
+}

@@ -1,0 +1,642 @@
+{
+ "Diesel / AGO|api_gravity": {
+  "confidence": "medium",
+  "high": null,
+  "low": null,
+  "rule": "derived",
+  "status": "calculated",
+  "value": 33.96701017
+ },
+ "Diesel / AGO|cetane_index": {
+  "confidence": "medium",
+  "high": null,
+  "low": null,
+  "rule": "correlation",
+  "status": "calculated",
+  "value": 52.9546052
+ },
+ "Diesel / AGO|density@288.15K": {
+  "confidence": "medium",
+  "high": null,
+  "low": null,
+  "rule": "linear_volume",
+  "status": "calculated",
+  "value": 854.71322776
+ },
+ "Diesel / AGO|flash_point": {
+  "confidence": "low",
+  "high": null,
+  "low": null,
+  "rule": "correlation",
+  "status": "calculated",
+  "value": 380.49982467
+ },
+ "Diesel / AGO|hhv": {
+  "confidence": "medium",
+  "high": null,
+  "low": null,
+  "rule": "correlation",
+  "status": "calculated",
+  "value": 45.48660755
+ },
+ "Diesel / AGO|kinematic_viscosity@310.93K": {
+  "confidence": "low",
+  "high": null,
+  "low": null,
+  "rule": "correlation",
+  "status": "calculated",
+  "value": 4.26278027
+ },
+ "Diesel / AGO|kinematic_viscosity@372.04K": {
+  "confidence": "low",
+  "high": null,
+  "low": null,
+  "rule": "correlation",
+  "status": "calculated",
+  "value": 1.54827689
+ },
+ "Diesel / AGO|molecular_weight": {
+  "confidence": "medium",
+  "high": null,
+  "low": null,
+  "rule": "molar_mass",
+  "status": "calculated",
+  "value": 231.3792992
+ },
+ "Diesel / AGO|nickel": {
+  "confidence": "medium",
+  "high": null,
+  "low": null,
+  "rule": "linear_mass",
+  "status": "calculated",
+  "value": 0.01278703
+ },
+ "Diesel / AGO|refractive_index": {
+  "confidence": "medium",
+  "high": null,
+  "low": null,
+  "rule": "correlation",
+  "status": "calculated",
+  "value": 1.48115241
+ },
+ "Diesel / AGO|specific_gravity": {
+  "confidence": "medium",
+  "high": null,
+  "low": null,
+  "rule": "linear_volume",
+  "status": "calculated",
+  "value": 0.85515536
+ },
+ "Diesel / AGO|sulfur": {
+  "confidence": "medium",
+  "high": null,
+  "low": null,
+  "rule": "linear_mass",
+  "status": "calculated",
+  "value": 1.84668241
+ },
+ "Diesel / AGO|vanadium": {
+  "confidence": "medium",
+  "high": null,
+  "low": null,
+  "rule": "linear_mass",
+  "status": "calculated",
+  "value": 0.03229455
+ },
+ "Diesel / AGO|watson_k": {
+  "confidence": "medium",
+  "high": null,
+  "low": null,
+  "rule": "correlation",
+  "status": "calculated",
+  "value": 11.77735213
+ },
+ "Diesel / AGO|yield_vol": {
+  "confidence": "n/a",
+  "high": null,
+  "low": null,
+  "rule": "cut",
+  "status": "calculated",
+  "value": 16.11971948
+ },
+ "Heavy naphtha|api_gravity": {
+  "confidence": "medium",
+  "high": null,
+  "low": null,
+  "rule": "derived",
+  "status": "calculated",
+  "value": 53.37127118
+ },
+ "Heavy naphtha|density@288.15K": {
+  "confidence": "medium",
+  "high": null,
+  "low": null,
+  "rule": "linear_volume",
+  "status": "calculated",
+  "value": 765.09054526
+ },
+ "Heavy naphtha|hhv": {
+  "confidence": "medium",
+  "high": null,
+  "low": null,
+  "rule": "correlation",
+  "status": "calculated",
+  "value": 46.76550994
+ },
+ "Heavy naphtha|kinematic_viscosity@310.93K": {
+  "confidence": "low",
+  "high": null,
+  "low": null,
+  "rule": "correlation",
+  "status": "calculated",
+  "value": 0.71139833
+ },
+ "Heavy naphtha|kinematic_viscosity@372.04K": {
+  "confidence": "low",
+  "high": null,
+  "low": null,
+  "rule": "correlation",
+  "status": "calculated",
+  "value": 0.39451572
+ },
+ "Heavy naphtha|molecular_weight": {
+  "confidence": "medium",
+  "high": null,
+  "low": null,
+  "rule": "molar_mass",
+  "status": "calculated",
+  "value": 118.25719984
+ },
+ "Heavy naphtha|nickel": {
+  "confidence": "low",
+  "high": null,
+  "low": null,
+  "rule": "linear_mass",
+  "status": "calculated",
+  "value": 0.00111022
+ },
+ "Heavy naphtha|refractive_index": {
+  "confidence": "medium",
+  "high": null,
+  "low": null,
+  "rule": "correlation",
+  "status": "calculated",
+  "value": 1.41684438
+ },
+ "Heavy naphtha|specific_gravity": {
+  "confidence": "medium",
+  "high": null,
+  "low": null,
+  "rule": "linear_volume",
+  "status": "calculated",
+  "value": 0.76539745
+ },
+ "Heavy naphtha|sulfur": {
+  "confidence": "medium",
+  "high": null,
+  "low": null,
+  "rule": "linear_mass",
+  "status": "calculated",
+  "value": 0.20475801
+ },
+ "Heavy naphtha|vanadium": {
+  "confidence": "low",
+  "high": null,
+  "low": null,
+  "rule": "linear_mass",
+  "status": "calculated",
+  "value": 0.00124898
+ },
+ "Heavy naphtha|watson_k": {
+  "confidence": "medium",
+  "high": null,
+  "low": null,
+  "rule": "correlation",
+  "status": "calculated",
+  "value": 11.77498131
+ },
+ "Heavy naphtha|yield_vol": {
+  "confidence": "n/a",
+  "high": null,
+  "low": null,
+  "rule": "cut",
+  "status": "calculated",
+  "value": 9.43697652
+ },
+ "Kerosene|api_gravity": {
+  "confidence": "medium",
+  "high": null,
+  "low": null,
+  "rule": "derived",
+  "status": "calculated",
+  "value": 43.17846316
+ },
+ "Kerosene|cetane_index": {
+  "confidence": "medium",
+  "high": null,
+  "low": null,
+  "rule": "correlation",
+  "status": "calculated",
+  "value": 44.21150724
+ },
+ "Kerosene|density@288.15K": {
+  "confidence": "medium",
+  "high": null,
+  "low": null,
+  "rule": "linear_volume",
+  "status": "calculated",
+  "value": 809.68417873
+ },
+ "Kerosene|flash_point": {
+  "confidence": "low",
+  "high": null,
+  "low": null,
+  "rule": "correlation",
+  "status": "calculated",
+  "value": 340.67260837
+ },
+ "Kerosene|hhv": {
+  "confidence": "medium",
+  "high": null,
+  "low": null,
+  "rule": "correlation",
+  "status": "calculated",
+  "value": 46.14685338
+ },
+ "Kerosene|kinematic_viscosity@310.93K": {
+  "confidence": "low",
+  "high": null,
+  "low": null,
+  "rule": "correlation",
+  "status": "calculated",
+  "value": 1.48477375
+ },
+ "Kerosene|kinematic_viscosity@372.04K": {
+  "confidence": "low",
+  "high": null,
+  "low": null,
+  "rule": "correlation",
+  "status": "calculated",
+  "value": 0.70201718
+ },
+ "Kerosene|molecular_weight": {
+  "confidence": "medium",
+  "high": null,
+  "low": null,
+  "rule": "molar_mass",
+  "status": "calculated",
+  "value": 165.30061295
+ },
+ "Kerosene|nickel": {
+  "confidence": "medium",
+  "high": null,
+  "low": null,
+  "rule": "linear_mass",
+  "status": "calculated",
+  "value": 0.00198049
+ },
+ "Kerosene|refractive_index": {
+  "confidence": "medium",
+  "high": null,
+  "low": null,
+  "rule": "correlation",
+  "status": "calculated",
+  "value": 1.44828643
+ },
+ "Kerosene|specific_gravity": {
+  "confidence": "medium",
+  "high": null,
+  "low": null,
+  "rule": "linear_volume",
+  "status": "calculated",
+  "value": 0.81005979
+ },
+ "Kerosene|sulfur": {
+  "confidence": "medium",
+  "high": null,
+  "low": null,
+  "rule": "linear_mass",
+  "status": "calculated",
+  "value": 0.81496046
+ },
+ "Kerosene|vanadium": {
+  "confidence": "medium",
+  "high": null,
+  "low": null,
+  "rule": "linear_mass",
+  "status": "calculated",
+  "value": 0.00297054
+ },
+ "Kerosene|watson_k": {
+  "confidence": "medium",
+  "high": null,
+  "low": null,
+  "rule": "correlation",
+  "status": "calculated",
+  "value": 11.78319678
+ },
+ "Kerosene|yield_vol": {
+  "confidence": "n/a",
+  "high": null,
+  "low": null,
+  "rule": "cut",
+  "status": "calculated",
+  "value": 7.69772746
+ },
+ "Light ends (C4-)|yield_vol": {
+  "confidence": "n/a",
+  "high": null,
+  "low": null,
+  "rule": "cut",
+  "status": "calculated",
+  "value": 0.0
+ },
+ "Light naphtha|api_gravity": {
+  "confidence": "medium",
+  "high": null,
+  "low": null,
+  "rule": "derived",
+  "status": "calculated",
+  "value": 67.15605224
+ },
+ "Light naphtha|density@288.15K": {
+  "confidence": "medium",
+  "high": null,
+  "low": null,
+  "rule": "linear_volume",
+  "status": "calculated",
+  "value": 712.06484
+ },
+ "Light naphtha|hhv": {
+  "confidence": "medium",
+  "high": null,
+  "low": null,
+  "rule": "correlation",
+  "status": "calculated",
+  "value": 47.45554017
+ },
+ "Light naphtha|kinematic_viscosity@310.93K": {
+  "confidence": "low",
+  "high": null,
+  "low": null,
+  "rule": "correlation",
+  "status": "calculated",
+  "value": 0.42881342
+ },
+ "Light naphtha|kinematic_viscosity@372.04K": {
+  "confidence": "low",
+  "high": null,
+  "low": null,
+  "rule": "correlation",
+  "status": "calculated",
+  "value": 0.2872407
+ },
+ "Light naphtha|molecular_weight": {
+  "confidence": "medium",
+  "high": null,
+  "low": null,
+  "rule": "molar_mass",
+  "status": "calculated",
+  "value": 79.87088465
+ },
+ "Light naphtha|nickel": {
+  "confidence": "low",
+  "high": null,
+  "low": null,
+  "rule": "linear_mass",
+  "status": "calculated",
+  "value": 0.001
+ },
+ "Light naphtha|refractive_index": {
+  "confidence": "medium",
+  "high": null,
+  "low": null,
+  "rule": "correlation",
+  "status": "calculated",
+  "value": 1.38165759
+ },
+ "Light naphtha|specific_gravity": {
+  "confidence": "medium",
+  "high": null,
+  "low": null,
+  "rule": "linear_volume",
+  "status": "calculated",
+  "value": 0.71228638
+ },
+ "Light naphtha|sulfur": {
+  "confidence": "low",
+  "high": null,
+  "low": null,
+  "rule": "linear_mass",
+  "status": "calculated",
+  "value": 0.05
+ },
+ "Light naphtha|vanadium": {
+  "confidence": "low",
+  "high": null,
+  "low": null,
+  "rule": "linear_mass",
+  "status": "calculated",
+  "value": 0.001
+ },
+ "Light naphtha|watson_k": {
+  "confidence": "medium",
+  "high": null,
+  "low": null,
+  "rule": "correlation",
+  "status": "calculated",
+  "value": 11.7822836
+ },
+ "Light naphtha|yield_vol": {
+  "confidence": "n/a",
+  "high": null,
+  "low": null,
+  "rule": "cut",
+  "status": "calculated",
+  "value": 2.86529601
+ },
+ "Vacuum gas oil|api_gravity": {
+  "confidence": "medium",
+  "high": null,
+  "low": null,
+  "rule": "derived",
+  "status": "calculated",
+  "value": 21.50464775
+ },
+ "Vacuum gas oil|density@288.15K": {
+  "confidence": "medium",
+  "high": null,
+  "low": null,
+  "rule": "linear_volume",
+  "status": "calculated",
+  "value": 924.26790903
+ },
+ "Vacuum gas oil|flash_point": {
+  "confidence": "low",
+  "high": null,
+  "low": null,
+  "rule": "correlation",
+  "status": "calculated",
+  "value": 424.30684926
+ },
+ "Vacuum gas oil|hhv": {
+  "confidence": "medium",
+  "high": null,
+  "low": null,
+  "rule": "correlation",
+  "status": "calculated",
+  "value": 44.39653986
+ },
+ "Vacuum gas oil|kinematic_viscosity@310.93K": {
+  "confidence": "low",
+  "high": null,
+  "low": null,
+  "rule": "correlation",
+  "status": "calculated",
+  "value": 72.0587168
+ },
+ "Vacuum gas oil|kinematic_viscosity@372.04K": {
+  "confidence": "low",
+  "high": null,
+  "low": null,
+  "rule": "correlation",
+  "status": "calculated",
+  "value": 8.18915327
+ },
+ "Vacuum gas oil|molecular_weight": {
+  "confidence": "medium",
+  "high": null,
+  "low": null,
+  "rule": "molar_mass",
+  "status": "calculated",
+  "value": 397.40004344
+ },
+ "Vacuum gas oil|nickel": {
+  "confidence": "medium",
+  "high": null,
+  "low": null,
+  "rule": "linear_mass",
+  "status": "calculated",
+  "value": 2.23724438
+ },
+ "Vacuum gas oil|specific_gravity": {
+  "confidence": "medium",
+  "high": null,
+  "low": null,
+  "rule": "linear_volume",
+  "status": "calculated",
+  "value": 0.92480851
+ },
+ "Vacuum gas oil|sulfur": {
+  "confidence": "medium",
+  "high": null,
+  "low": null,
+  "rule": "linear_mass",
+  "status": "calculated",
+  "value": 3.08437231
+ },
+ "Vacuum gas oil|vanadium": {
+  "confidence": "medium",
+  "high": null,
+  "low": null,
+  "rule": "linear_mass",
+  "status": "calculated",
+  "value": 6.69042435
+ },
+ "Vacuum gas oil|watson_k": {
+  "confidence": "medium",
+  "high": null,
+  "low": null,
+  "rule": "correlation",
+  "status": "calculated",
+  "value": 11.76317573
+ },
+ "Vacuum gas oil|yield_vol": {
+  "confidence": "n/a",
+  "high": null,
+  "low": null,
+  "rule": "cut",
+  "status": "calculated",
+  "value": 29.59456624
+ },
+ "Vacuum residue|api_gravity": {
+  "confidence": "low",
+  "high": null,
+  "low": null,
+  "rule": "derived",
+  "status": "calculated",
+  "value": 5.04936158
+ },
+ "Vacuum residue|density@288.15K": {
+  "confidence": "low",
+  "high": null,
+  "low": null,
+  "rule": "linear_volume",
+  "status": "calculated",
+  "value": 1035.56591523
+ },
+ "Vacuum residue|hhv": {
+  "confidence": "medium",
+  "high": null,
+  "low": null,
+  "rule": "correlation",
+  "status": "calculated",
+  "value": 42.47494947
+ },
+ "Vacuum residue|molecular_weight": {
+  "confidence": "low",
+  "high": null,
+  "low": null,
+  "rule": "molar_mass",
+  "status": "calculated",
+  "value": 1004.70878613
+ },
+ "Vacuum residue|nickel": {
+  "confidence": "low",
+  "high": null,
+  "low": null,
+  "rule": "linear_mass",
+  "status": "calculated",
+  "value": 110.34264467
+ },
+ "Vacuum residue|specific_gravity": {
+  "confidence": "low",
+  "high": null,
+  "low": null,
+  "rule": "linear_volume",
+  "status": "calculated",
+  "value": 1.0362553
+ },
+ "Vacuum residue|sulfur": {
+  "confidence": "low",
+  "high": null,
+  "low": null,
+  "rule": "linear_mass",
+  "status": "calculated",
+  "value": 4.76999835
+ },
+ "Vacuum residue|vanadium": {
+  "confidence": "low",
+  "high": null,
+  "low": null,
+  "rule": "linear_mass",
+  "status": "calculated",
+  "value": 361.89422241
+ },
+ "Vacuum residue|watson_k": {
+  "confidence": "medium",
+  "high": null,
+  "low": null,
+  "rule": "correlation",
+  "status": "calculated",
+  "value": 11.68141604
+ },
+ "Vacuum residue|yield_vol": {
+  "confidence": "n/a",
+  "high": null,
+  "low": null,
+  "rule": "cut",
+  "status": "calculated",
+  "value": 34.28571429
+ }
+}

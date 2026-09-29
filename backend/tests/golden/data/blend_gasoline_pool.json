@@ -1,0 +1,210 @@
+{
+ "aki": {
+  "confidence": "low",
+  "high": null,
+  "low": null,
+  "rule": "derived",
+  "status": "calculated",
+  "value": 91.415
+ },
+ "api_gravity": {
+  "confidence": "low",
+  "high": null,
+  "low": null,
+  "rule": "derived",
+  "status": "calculated",
+  "value": 57.8132456
+ },
+ "aromatics": {
+  "confidence": "low",
+  "high": null,
+  "low": null,
+  "rule": "linear_composition",
+  "status": "calculated",
+  "value": 31.19
+ },
+ "benzene": {
+  "confidence": "low",
+  "high": null,
+  "low": null,
+  "rule": "linear_composition",
+  "status": "calculated",
+  "value": 0.9
+ },
+ "d86_fbp": {
+  "confidence": "low",
+  "high": null,
+  "low": null,
+  "rule": "from_distillation",
+  "status": "calculated",
+  "value": 473.15
+ },
+ "d86_ibp": {
+  "confidence": "low",
+  "high": null,
+  "low": null,
+  "rule": "from_distillation",
+  "status": "calculated",
+  "value": 307.98084159
+ },
+ "d86_t10": {
+  "confidence": "low",
+  "high": null,
+  "low": null,
+  "rule": "from_distillation",
+  "status": "calculated",
+  "value": 328.28474189
+ },
+ "d86_t50": {
+  "confidence": "low",
+  "high": null,
+  "low": null,
+  "rule": "from_distillation",
+  "status": "calculated",
+  "value": 371.18042537
+ },
+ "d86_t90": {
+  "confidence": "low",
+  "high": null,
+  "low": null,
+  "rule": "from_distillation",
+  "status": "calculated",
+  "value": 433.20299484
+ },
+ "d86_t95": {
+  "confidence": "low",
+  "high": null,
+  "low": null,
+  "rule": "from_distillation",
+  "status": "calculated",
+  "value": 455.31909958
+ },
+ "density@288.15K": {
+  "confidence": "low",
+  "high": null,
+  "low": null,
+  "rule": "linear_volume",
+  "status": "calculated",
+  "value": 747.18
+ },
+ "e100": {
+  "confidence": "medium",
+  "high": null,
+  "low": null,
+  "rule": "from_distillation",
+  "status": "calculated",
+  "value": 51.65181056
+ },
+ "e150": {
+  "confidence": "medium",
+  "high": null,
+  "low": null,
+  "rule": "from_distillation",
+  "status": "calculated",
+  "value": 86.22066734
+ },
+ "e250": {
+  "confidence": "medium",
+  "high": null,
+  "low": null,
+  "rule": "from_distillation",
+  "status": "calculated",
+  "value": 100.0
+ },
+ "e350": {
+  "confidence": "medium",
+  "high": null,
+  "low": null,
+  "rule": "from_distillation",
+  "status": "calculated",
+  "value": 100.0
+ },
+ "e70": {
+  "confidence": "medium",
+  "high": null,
+  "low": null,
+  "rule": "from_distillation",
+  "status": "calculated",
+  "value": 26.44715057
+ },
+ "molecular_weight": {
+  "confidence": "unreliable",
+  "high": null,
+  "low": null,
+  "rule": "molar_mass",
+  "status": "missing",
+  "value": null
+ },
+ "mon": {
+  "confidence": "low",
+  "high": null,
+  "low": null,
+  "rule": "linear_volume",
+  "status": "calculated",
+  "value": 87.28
+ },
+ "octane_sensitivity": {
+  "confidence": "low",
+  "high": null,
+  "low": null,
+  "rule": "derived",
+  "status": "calculated",
+  "value": 8.27
+ },
+ "olefins": {
+  "confidence": "low",
+  "high": null,
+  "low": null,
+  "rule": "linear_composition",
+  "status": "calculated",
+  "value": 9.39
+ },
+ "oxygen": {
+  "confidence": "low",
+  "high": null,
+  "low": null,
+  "rule": "linear_mass",
+  "status": "calculated",
+  "value": 0.90485224
+ },
+ "ron": {
+  "confidence": "low",
+  "high": null,
+  "low": null,
+  "rule": "linear_volume",
+  "status": "calculated",
+  "value": 95.55
+ },
+ "rvp": {
+  "confidence": "low",
+  "high": null,
+  "low": null,
+  "rule": "chevron_rvp",
+  "status": "calculated",
+  "value": 53.7678596
+ },
+ "specific_gravity": {
+  "confidence": "low",
+  "high": null,
+  "low": null,
+  "rule": "linear_volume",
+  "status": "calculated",
+  "value": 0.74743846
+ },
+ "sulfur": {
+  "confidence": "low",
+  "high": null,
+  "low": null,
+  "rule": "linear_mass",
+  "status": "calculated",
+  "value": 0.00076249
+ },
+ "watson_k": {
+  "confidence": "medium",
+  "high": null,
+  "low": null,
+  "rule": "derived",
+  "status": "calculated",
+  "value": 11.63652043
+ }
+}

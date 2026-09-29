@@ -1,0 +1,186 @@
+{
+ "api_gravity": {
+  "confidence": "low",
+  "high": null,
+  "low": null,
+  "rule": "derived",
+  "status": "calculated",
+  "value": 20.43274615
+ },
+ "ash_content": {
+  "confidence": "low",
+  "high": null,
+  "low": null,
+  "rule": "linear_mass",
+  "status": "calculated",
+  "value": 0.0169
+ },
+ "asphaltenes": {
+  "confidence": "low",
+  "high": null,
+  "low": null,
+  "rule": "linear_mass",
+  "status": "calculated",
+  "value": 2.035
+ },
+ "density@288.15K": {
+  "confidence": "low",
+  "high": null,
+  "low": null,
+  "rule": "linear_volume",
+  "status": "calculated",
+  "value": 930.79844589
+ },
+ "dynamic_viscosity@313.15K": {
+  "confidence": "low",
+  "high": null,
+  "low": null,
+  "rule": "derived",
+  "status": "calculated",
+  "value": 79.2093753
+ },
+ "dynamic_viscosity@323.15K": {
+  "confidence": "low",
+  "high": null,
+  "low": null,
+  "rule": "derived",
+  "status": "calculated",
+  "value": 49.10257154
+ },
+ "dynamic_viscosity@373.15K": {
+  "confidence": "low",
+  "high": null,
+  "low": null,
+  "rule": "derived",
+  "status": "calculated",
+  "value": 9.22154366
+ },
+ "flash_point": {
+  "confidence": "low",
+  "high": null,
+  "low": null,
+  "rule": "wickey_chittenden",
+  "status": "calculated",
+  "value": 377.70773479
+ },
+ "insolubility_number": {
+  "confidence": "unreliable",
+  "high": null,
+  "low": null,
+  "rule": "not_blendable",
+  "status": "not_blendable",
+  "value": null
+ },
+ "kinematic_viscosity@313.15K": {
+  "confidence": "low",
+  "high": null,
+  "low": null,
+  "rule": "refutas",
+  "status": "calculated",
+  "value": 86.70666901
+ },
+ "kinematic_viscosity@323.15K": {
+  "confidence": "low",
+  "high": null,
+  "low": null,
+  "rule": "refutas",
+  "status": "calculated",
+  "value": 54.16254968
+ },
+ "kinematic_viscosity@373.15K": {
+  "confidence": "low",
+  "high": null,
+  "low": null,
+  "rule": "refutas",
+  "status": "calculated",
+  "value": 10.581853
+ },
+ "micro_carbon_residue": {
+  "confidence": "low",
+  "high": null,
+  "low": null,
+  "rule": "linear_mass",
+  "status": "calculated",
+  "value": 4.12
+ },
+ "nickel": {
+  "confidence": "low",
+  "high": null,
+  "low": null,
+  "rule": "linear_mass",
+  "status": "calculated",
+  "value": 7.69
+ },
+ "pour_point": {
+  "confidence": "low",
+  "high": null,
+  "low": null,
+  "rule": "hu_burns_pour",
+  "status": "calculated",
+  "value": 295.16324264
+ },
+ "sediment": {
+  "confidence": "low",
+  "high": null,
+  "low": null,
+  "rule": "linear_mass",
+  "status": "calculated",
+  "value": 0.01425
+ },
+ "sodium": {
+  "confidence": "low",
+  "high": null,
+  "low": null,
+  "rule": "linear_mass",
+  "status": "calculated",
+  "value": 5.425
+ },
+ "solubility_blending_number": {
+  "confidence": "low",
+  "high": null,
+  "low": null,
+  "rule": "linear_volume",
+  "status": "calculated",
+  "value": 103.70454446
+ },
+ "specific_gravity": {
+  "confidence": "low",
+  "high": null,
+  "low": null,
+  "rule": "linear_volume",
+  "status": "calculated",
+  "value": 0.93133313
+ },
+ "sulfur": {
+  "confidence": "low",
+  "high": null,
+  "low": null,
+  "rule": "linear_mass",
+  "status": "calculated",
+  "value": 0.473
+ },
+ "tan": {
+  "confidence": "low",
+  "high": null,
+  "low": null,
+  "rule": "linear_mass",
+  "status": "calculated",
+  "value": 0.175
+ },
+ "vanadium": {
+  "confidence": "low",
+  "high": null,
+  "low": null,
+  "rule": "linear_mass",
+  "status": "calculated",
+  "value": 15.19
+ },
+ "water_content": {
+  "confidence": "low",
+  "high": null,
+  "low": null,
+  "rule": "linear_composition",
+  "status": "calculated",
+  "value": 0.06999083
+ }
+}
